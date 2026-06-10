@@ -1,0 +1,15 @@
+dev:
+  adapter: PostgreSQL
+  database: viviendas
+  host: localhost
+  port: 5432
+  username: viviendas
+  password: viviendas_dev
+
+prod:
+  adapter: PostgreSQL
+  database: viviendas
+  host: db
+  port: 5432
+  username: viviendas
+  password: <%= ENV["DB_PASSWORD"] %>

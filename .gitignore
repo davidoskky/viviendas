@@ -1,0 +1,8 @@
+.env
+Manifest.toml
+*.sqlite
+*.sqlite3
+/public/bkp/
+/tmp/
+/.julia/
+/log/*.log

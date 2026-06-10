@@ -1,0 +1,33 @@
+services:
+  db:
+    image: docker.io/postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: viviendas
+      POSTGRES_USER: viviendas
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-viviendas_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://viviendas:${DB_PASSWORD:-viviendas_dev}@db:5432/viviendas
+      SECRET_KEY: ${SECRET_KEY}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+      JULIA_ENV: production
+    ports:
+      - "8000:8000"
+    profiles:
+      - production
+
+volumes:
+  db_data:
