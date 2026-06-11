@@ -96,6 +96,7 @@ function public_geojson(reports::Vector{Report})::String
                 "id" => string(r.id),
                 "category" => r.category,
                 "label" => category_label(r.category),
+                "address" => something(r.address, ""),
                 "description" => something(r.public_description, ""),
                 "confidence" => r.confidence,
                 "reviewed_at" => isnothing(r.reviewed_at) ? nothing : string(r.reviewed_at),

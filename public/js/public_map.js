@@ -42,7 +42,8 @@
 
       const p = f.properties;
       let popup = `<strong>${cat.label}</strong>`;
-      if (p.description) popup += `<br><span style="font-size:.9em">${p.description}</span>`;
+      if (p.address)     popup += `<br><span style="font-size:.9em">${p.address}</span>`;
+      if (p.description) popup += `<br><em style="font-size:.85em">${p.description}</em>`;
       if (p.confidence)  popup += `<br><small>Confianza: ${p.confidence}%</small>`;
       if (p.reviewed_at) {
         const d = new Date(p.reviewed_at).toLocaleDateString("gl-ES");

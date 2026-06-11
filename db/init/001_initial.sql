@@ -91,3 +91,21 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER reports_updated_at
   BEFORE UPDATE ON reports
   FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+-- ── Auto-populate geom from latitude/longitude ─────────────────────────────
+
+CREATE OR REPLACE FUNCTION sync_geom_from_latlon()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.latitude IS NOT NULL AND NEW.longitude IS NOT NULL THEN
+    NEW.geom = ST_SetSRID(ST_MakePoint(NEW.longitude, NEW.latitude), 4326)::geography;
+  ELSE
+    NEW.geom = NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER reports_sync_geom
+  BEFORE INSERT OR UPDATE ON reports
+  FOR EACH ROW EXECUTE FUNCTION sync_geom_from_latlon();

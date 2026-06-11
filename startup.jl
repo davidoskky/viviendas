@@ -15,6 +15,7 @@ Genie.config.server_port       = 8000
 Genie.config.websockets_server = false
 Genie.config.log_to_file       = false
 Genie.config.log_level         = Logging.Info
+Genie.config.secret_token      = get(ENV, "SECRET_KEY", bytes2hex(rand(UInt8, 32)))
 
 # ── LOAD_PATH ─────────────────────────────────────────────────────────────────
 

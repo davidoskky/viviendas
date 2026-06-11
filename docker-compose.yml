@@ -26,8 +26,11 @@ services:
       JULIA_ENV: production
     ports:
       - "8000:8000"
+    volumes:
+      - sessions_data:/app/sessions
     profiles:
       - production
 
 volumes:
   db_data:
+  sessions_data:
