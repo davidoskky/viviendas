@@ -1,12 +1,9 @@
 using Genie
+using Logging
 
-Genie.config.app_env = ENV["JULIA_ENV"] |> strip |> lowercase
-Genie.config.server_host = "0.0.0.0"
-Genie.config.server_port = 8000
-Genie.config.run_as_server = true
+Genie.config.app_env           = get(ENV, "JULIA_ENV", "dev") |> strip |> lowercase
+Genie.config.server_host       = "0.0.0.0"
+Genie.config.server_port       = 8000
 Genie.config.websockets_server = false
-
-Genie.config.secret_token = get(ENV, "SECRET_KEY", "dev_secret_change_in_production")
-
-Genie.config.log_level = Logging.Info
-Genie.config.log_to_file = false
+Genie.config.log_to_file       = false
+Genie.config.watch             = false

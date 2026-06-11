@@ -37,8 +37,9 @@ CREATE TABLE reports (
   category          report_category NOT NULL,
 
   address           TEXT,
+  latitude          DOUBLE PRECISION,
+  longitude         DOUBLE PRECISION,
   geom              GEOGRAPHY(POINT, 4326),
-  -- OSM building id if submitted via building picker
   osm_building_id   BIGINT,
 
   public_description  TEXT,

@@ -1,12 +1,12 @@
 using SearchLight
 using SearchLightPostgreSQL
 
-function db_config_from_env()
-  url = get(ENV, "DATABASE_URL",
-    "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
-  # Parse postgresql://user:pass@host:port/dbname
-  m = match(r"postgresql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)", url)
-  if !isnothing(m)
+if isempty(SearchLightPostgreSQL.CONNECTIONS)
+  function _db_config()
+    url = get(ENV, "DATABASE_URL",
+      "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
+    m = match(r"postgresql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)", url)
+    isnothing(m) && error("Cannot parse DATABASE_URL: $url")
     Dict{String,Any}(
       "adapter"  => "PostgreSQL",
       "username" => m[1],
@@ -15,10 +15,7 @@ function db_config_from_env()
       "port"     => m[4],
       "database" => m[5],
     )
-  else
-    # Fallback: try to use as a libpq connection string directly
-    Dict{String,Any}("adapter" => "PostgreSQL", "dsn" => url)
   end
-end
 
-SearchLight.connect(db_config_from_env())
+  SearchLight.connect(_db_config())
+end

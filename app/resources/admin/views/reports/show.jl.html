@@ -1,0 +1,93 @@
+<a href="/admin/reports">← Volver á lista</a>
+<h1>Sinalación #$(string(vars(:report).id)[1:8])…</h1>
+
+<section class="detail-grid">
+  <dl>
+    <dt>Estado</dt>
+    <dd><span class="badge badge-$(vars(:report).status)">$(vars(:report).status)</span></dd>
+    <dt>Categoría</dt>
+    <dd>$(vars(:report).category)</dd>
+    <dt>Enderezo</dt>
+    <dd>$(something(vars(:report).address, "—"))</dd>
+    <dt>Coordenadas</dt>
+    <dd>
+      <% if !isnothing(vars(:report).latitude) && !isnothing(vars(:report).longitude) %>
+      $(vars(:report).latitude), $(vars(:report).longitude)
+      <% else %>—<% end %>
+    </dd>
+    <dt>OSM Building ID</dt>
+    <dd>$(something(vars(:report).osm_building_id, "—"))</dd>
+    <dt>Orixe</dt>
+    <dd>$(something(vars(:report).source_type, "—"))</dd>
+    <dt>URL evidencia</dt>
+    <dd>
+      <% if !isnothing(vars(:report).evidence_url) %>
+      <a href="$(vars(:report).evidence_url)" target="_blank" rel="noopener">$(vars(:report).evidence_url)</a>
+      <% else %>—<% end %>
+    </dd>
+    <dt>Confianza</dt>
+    <dd>$(isnothing(vars(:report).confidence) ? "—" : "$(vars(:report).confidence)%")</dd>
+    <dt>Notas admin</dt>
+    <dd>$(something(vars(:report).internal_notes, "—"))</dd>
+    <dt>Enviado</dt>
+    <dd>$(Dates.format(vars(:report).created_at, "dd/mm/yyyy HH:MM"))</dd>
+  </dl>
+
+  <% if !isnothing(vars(:report).public_description) && !isempty(vars(:report).public_description) %>
+  <div class="description">
+    <h3>Descrición</h3>
+    <p>$(vars(:report).public_description)</p>
+  </div>
+  <% end %>
+</section>
+
+<section class="actions">
+  <h3>Accións de moderación</h3>
+
+  <form method="POST" action="/admin/reports/$(vars(:report).id)/update" class="inline-form">
+    <label for="internal_notes">Notas internas</label>
+    <textarea name="internal_notes" id="internal_notes" rows="3">$(something(vars(:report).internal_notes, ""))</textarea>
+    <label for="confidence">Confianza (0–100)</label>
+    <input type="number" name="confidence" id="confidence" min="0" max="100"
+           value="$(isnothing(vars(:report).confidence) ? "" : string(vars(:report).confidence))" />
+    <button type="submit">Gardar notas</button>
+  </form>
+
+  <div class="status-actions">
+    <% if vars(:report).status != "approved" %>
+    <form method="POST" action="/admin/reports/$(vars(:report).id)/approve" style="display:inline">
+      <button type="submit" class="btn-approve">Aprobar</button>
+    </form>
+    <% end %>
+    <% if vars(:report).status != "rejected" %>
+    <form method="POST" action="/admin/reports/$(vars(:report).id)/reject" style="display:inline">
+      <button type="submit" class="btn-reject">Rexeitar</button>
+    </form>
+    <% end %>
+    <% if vars(:report).status != "needs_review" %>
+    <form method="POST" action="/admin/reports/$(vars(:report).id)/needs-review" style="display:inline">
+      <button type="submit" class="btn-review">Necesita revisión</button>
+    </form>
+    <% end %>
+  </div>
+</section>
+
+<% if !isempty(vars(:events)) %>
+<section class="events">
+  <h3>Historial</h3>
+  <table>
+    <thead><tr><th>Data</th><th>Tipo</th><th>Estado anterior</th><th>Estado novo</th><th>Notas</th></tr></thead>
+    <tbody>
+      <% for ev in vars(:events) %>
+      <tr>
+        <td>$(Dates.format(ev.created_at, "dd/mm/yyyy HH:MM"))</td>
+        <td>$(ev.event_type)</td>
+        <td>$(something(ev.old_status, "—"))</td>
+        <td>$(something(ev.new_status, "—"))</td>
+        <td>$(something(ev.note, ""))</td>
+      </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>
+<% else; "" end %>

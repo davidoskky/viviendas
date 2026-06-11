@@ -1,0 +1,63 @@
+using Genie
+using Genie.Router
+using Genie.Renderer.Html
+using Logging
+using SearchLight
+using SearchLightPostgreSQL
+using GenieSession
+using GenieSessionFileSession
+
+# ── Config ────────────────────────────────────────────────────────────────────
+
+Genie.config.app_env           = get(ENV, "JULIA_ENV", "dev")
+Genie.config.server_host       = "0.0.0.0"
+Genie.config.server_port       = 8000
+Genie.config.websockets_server = false
+Genie.config.log_to_file       = false
+Genie.config.log_level         = Logging.Info
+
+# ── LOAD_PATH ─────────────────────────────────────────────────────────────────
+
+for dir in (joinpath(@__DIR__, "app", "controllers"),
+            joinpath(@__DIR__, "app", "models"))
+  isdir(dir) && dir ∉ LOAD_PATH && push!(LOAD_PATH, dir)
+end
+
+# ── Database ──────────────────────────────────────────────────────────────────
+
+let url = get(ENV, "DATABASE_URL",
+              "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
+  m = match(r"postgresql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)", url)
+  isnothing(m) && error("Cannot parse DATABASE_URL: $url")
+  SearchLight.connect(Dict{String,Any}(
+    "adapter"  => "PostgreSQL",
+    "username" => m[1], "password" => m[2],
+    "host"     => m[3], "port"     => m[4],
+    "database" => m[5],
+  ))
+end
+
+# ── Routes (loads controllers and models) ────────────────────────────────────
+
+include(joinpath(@__DIR__, "routes.jl"))
+
+# ── Admin seed ────────────────────────────────────────────────────────────────
+
+let email    = get(ENV, "ADMIN_EMAIL", ""),
+    password = get(ENV, "ADMIN_INITIAL_PASSWORD", "")
+  if !isempty(email) && !isempty(password)
+    existing = SearchLight.findone(UserModel.User, SQLWhereExpression("email = ?", email))
+    if isnothing(existing)
+      SearchLight.save!(UserModel.User(
+        email         = email,
+        password_hash = UserModel.hash_password(password),
+        role          = "admin",
+      ))
+      @info "Admin user created: $email"
+    end
+  end
+end
+
+# ── Start ─────────────────────────────────────────────────────────────────────
+
+up(8000, "0.0.0.0", async = false)

@@ -1,3 +1,4 @@
+__precompile__(false)
 module ReportsController
 
 using Genie
@@ -17,52 +18,47 @@ function submit_form()
 end
 
 function submit_report()
-  params = Genie.Requests.postpayload()
-
-  # Basic required field validation
-  category = get(params, :category, "")
-  lat_str  = get(params, :latitude, "")
-  lon_str  = get(params, :longitude, "")
-  consent  = get(params, :consent_checkbox, "")
+  category = postpayload(:category, "")
+  lat_str  = postpayload(:latitude, "")
+  lon_str  = postpayload(:longitude, "")
+  consent  = postpayload(:consent_checkbox, "")
 
   errors = String[]
   category in ReportModel.VALID_CATEGORIES || push!(errors, "Categoría non válida.")
-  isempty(lat_str) || isempty(lon_str) && push!(errors, "Indica a localización no mapa.")
+  (isempty(lat_str) || isempty(lon_str)) && push!(errors, "Indica a localización no mapa.")
   isempty(consent) && push!(errors, "Debes aceptar a declaración de boa fe.")
 
   if !isempty(errors)
-    return html(:submit, :index; errors = errors, params = params)
+    return html(:submit, :index; errors = errors)
   end
 
   lat = tryparse(Float64, lat_str)
   lon = tryparse(Float64, lon_str)
   (isnothing(lat) || isnothing(lon)) && return html(:submit, :index;
-    errors = ["Coordenadas non válidas."], params = params)
+    errors = ["Coordenadas non válidas."])
 
-  ip_raw  = Genie.Requests.getheaders()["X-Forwarded-For"] |>
-            x -> split(x, ",")[1] |> strip
-  ip_hash = bytes2hex(sha256(ip_raw))
+  # Best-effort IP hash for anti-spam; falls back to empty string
+  ip_raw  = get(Genie.Requests.getheaders(), "X-Forwarded-For",
+                get(Genie.Requests.getheaders(), "REMOTE_ADDR", ""))
+  ip_hash = isempty(ip_raw) ? "" : bytes2hex(sha256(split(ip_raw, ",")[1] |> strip))
 
-  osm_id_str = get(params, :osm_building_id, "")
-  osm_id = isempty(osm_id_str) ? nothing : tryparse(Int64, osm_id_str)
-
-  source = get(params, :source_type, "")
-  source_type = source in ReportModel.VALID_SOURCES ? source : nothing
+  osm_id_str  = postpayload(:osm_building_id, "")
+  source      = postpayload(:source_type, "")
 
   report = Report(
-    category          = category,
-    address           = get(params, :address, nothing) |> strip_or_nothing,
-    latitude          = lat,
-    longitude         = lon,
-    osm_building_id   = osm_id,
-    public_description = get(params, :description, nothing) |> strip_or_nothing,
-    source_type       = source_type,
-    evidence_url      = get(params, :evidence_url, nothing) |> strip_or_nothing,
-    submitter_email   = get(params, :submitter_email, nothing) |> strip_or_nothing,
-    submitter_ip_hash = ip_hash,
+    category           = category,
+    address            = postpayload(:address, nothing)      |> strip_or_nothing,
+    latitude           = lat,
+    longitude          = lon,
+    osm_building_id    = isempty(osm_id_str) ? nothing : tryparse(Int64, osm_id_str),
+    public_description = postpayload(:description, nothing)  |> strip_or_nothing,
+    source_type        = source in ReportModel.VALID_SOURCES ? source : nothing,
+    evidence_url       = postpayload(:evidence_url, nothing) |> strip_or_nothing,
+    submitter_email    = postpayload(:submitter_email, nothing) |> strip_or_nothing,
+    submitter_ip_hash  = ip_hash,
   )
 
-  SearchLight.save!(report)
+  SearchLight.save(report)
   redirect("/thanks")
 end
 
@@ -70,6 +66,6 @@ function thanks()
   html(:submit, :thanks)
 end
 
-strip_or_nothing(s) = (isnothing(s) || isempty(strip(s))) ? nothing : strip(s)
+strip_or_nothing(s) = (isnothing(s) || isempty(strip(string(s)))) ? nothing : strip(string(s))
 
 end

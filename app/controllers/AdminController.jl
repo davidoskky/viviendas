@@ -1,12 +1,14 @@
+__precompile__(false)
 module AdminController
 
 using Genie
 using Genie.Router
 using Genie.Renderer.Html
 using Genie.Requests
-using Genie.Sessions
 using SearchLight
 using Dates
+using GenieSession
+using GenieSessionFileSession
 
 using UserModel
 using ReportModel
@@ -16,51 +18,51 @@ export login_form, login, logout, reports, report_detail,
 
 # ── Auth helpers ──────────────────────────────────────────────────────────────
 
+# Returns redirect response if not logged in, nothing if OK.
 function require_admin()
-  isnothing(Sessions.get(:admin_id)) && redirect("/admin/login")
+  isnothing(GenieSession.get(:admin_id)) ? redirect("/admin/login") : nothing
 end
 
 function current_admin_id()
-  Sessions.get(:admin_id)
+  GenieSession.get(:admin_id)
 end
 
 # ── Login / logout ────────────────────────────────────────────────────────────
 
 function login_form()
-  html(:admin, "login")
+  html(:admin, "login"; layout = nothing)
 end
 
 function login()
-  params = Genie.Requests.postpayload()
-  email    = get(params, :email, "")
-  password = get(params, :password, "")
+  email    = postpayload(:email, "")
+  password = postpayload(:password, "")
 
   user = UserModel.find_by_email(email)
 
   if !isnothing(user) && UserModel.verify_password(password, user.password_hash)
-    Sessions.set!(:admin_id, string(user.id))
+    GenieSession.set!(:admin_id, string(user.id))
     redirect("/admin/reports")
   else
-    html(:admin, "login"; error = "Email ou contrasinal incorrectos.")
+    html(:admin, "login"; layout = nothing, error = "Email ou contrasinal incorrectos.")
   end
 end
 
 function logout()
-  Sessions.unset!(:admin_id)
+  GenieSession.unset!(GenieSession.session(), :admin_id)
   redirect("/admin/login")
 end
 
 # ── Report list ───────────────────────────────────────────────────────────────
 
 function reports()
-  isnothing(require_admin()) || return
+  r = require_admin(); isnothing(r) || return r
 
-  status_filter = Genie.Requests.getpayload(:status, "pending")
+  status_filter = getpayload(:status, "pending")
   status_filter in ReportModel.VALID_STATUSES || (status_filter = "pending")
 
   report_list = SearchLight.find(Report,
     SQLWhereExpression("status = ?", status_filter),
-    order = "created_at DESC")
+    order = SQLOrder("created_at", "DESC"))
 
   html(:admin, "reports/index"; reports = report_list, filter = status_filter)
 end
@@ -68,15 +70,15 @@ end
 # ── Report detail ─────────────────────────────────────────────────────────────
 
 function report_detail()
-  isnothing(require_admin()) || return
+  r = require_admin(); isnothing(r) || return r
 
-  id = Genie.Router.@params(:id)
-  report = SearchLight.findone(Report, id = id)
-  isnothing(report) && return Genie.Renderer.Html.html("Not found", status = 404)
+  id     = Router.params(:id)
+  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  isnothing(report) && return html("Not found"; status = 404)
 
   events = SearchLight.find(ReportEvent,
-    SQLWhereExpression("report_id = ?", id),
-    order = "created_at ASC")
+    SQLWhereExpression("report_id::text = ?", id),
+    order = SQLOrder("created_at", "ASC"))
 
   html(:admin, "reports/show"; report = report, events = events)
 end
@@ -84,44 +86,53 @@ end
 # ── Status transitions ────────────────────────────────────────────────────────
 
 function set_status(new_status::String)
-  id      = Genie.Router.@params(:id)
-  report  = SearchLight.findone(Report, id = id)
-  isnothing(report) && return Genie.Renderer.Html.html("Not found", status = 404)
+  id     = Router.params(:id)
+  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  isnothing(report) && return html("Not found"; status = 404)
 
-  note = get(Genie.Requests.postpayload(), :note, nothing)
+  adm_id = current_admin_id()
 
   event = ReportEvent(
     report_id  = report.id,
-    user_id    = DbId(current_admin_id()),
+    user_id    = isnothing(adm_id) ? nothing : DbId(adm_id),
     event_type = "status_change",
     old_status = report.status,
     new_status = new_status,
-    note       = note,
+    note       = postpayload(:note, nothing),
   )
 
   report.status      = new_status
   report.reviewed_at = now()
-  report.reviewed_by = DbId(current_admin_id())
+  report.reviewed_by = isnothing(adm_id) ? nothing : DbId(adm_id)
 
-  SearchLight.save!(report)
-  SearchLight.save!(event)
+  SearchLight.save(report)
+  SearchLight.save(event)
   redirect("/admin/reports/$(id)")
 end
 
-approve(     ) = (isnothing(require_admin()) || return; set_status("approved"))
-reject(      ) = (isnothing(require_admin()) || return; set_status("rejected"))
-needs_review() = (isnothing(require_admin()) || return; set_status("needs_review"))
+function approve()
+  r = require_admin(); isnothing(r) || return r
+  set_status("approved")
+end
+
+function reject()
+  r = require_admin(); isnothing(r) || return r
+  set_status("rejected")
+end
+
+function needs_review()
+  r = require_admin(); isnothing(r) || return r
+  set_status("needs_review")
+end
 
 # ── Update editable fields ────────────────────────────────────────────────────
 
 function update_report()
-  isnothing(require_admin()) || return
+  r = require_admin(); isnothing(r) || return r
 
-  id     = Genie.Router.@params(:id)
-  report = SearchLight.findone(Report, id = id)
-  isnothing(report) && return Genie.Renderer.Html.html("Not found", status = 404)
-
-  params = Genie.Requests.postpayload()
+  id     = Router.params(:id)
+  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  isnothing(report) && return html("Not found"; status = 404)
 
   for (field, key) in [
     (:category,           :category),
@@ -130,27 +141,27 @@ function update_report()
     (:internal_notes,     :internal_notes),
     (:evidence_url,       :evidence_url),
   ]
-    val = get(params, key, nothing)
+    val = postpayload(key, nothing)
     isnothing(val) || setproperty!(report, field, isempty(strip(val)) ? nothing : strip(val))
   end
 
-  lat_str = get(params, :latitude, "")
-  lon_str = get(params, :longitude, "")
-  !isempty(lat_str) && (report.latitude  = tryparse(Float64, lat_str))
-  !isempty(lon_str) && (report.longitude = tryparse(Float64, lon_str))
-
-  conf_str = get(params, :confidence, "")
+  lat_str  = postpayload(:latitude,   "")
+  lon_str  = postpayload(:longitude,  "")
+  conf_str = postpayload(:confidence, "")
+  !isempty(lat_str)  && (report.latitude   = tryparse(Float64, lat_str))
+  !isempty(lon_str)  && (report.longitude  = tryparse(Float64, lon_str))
   !isempty(conf_str) && (report.confidence = tryparse(Int, conf_str))
 
+  adm_id = current_admin_id()
   event = ReportEvent(
     report_id  = report.id,
-    user_id    = DbId(current_admin_id()),
+    user_id    = isnothing(adm_id) ? nothing : DbId(adm_id),
     event_type = "edit",
-    note       = get(params, :note, nothing),
+    note       = postpayload(:note, nothing),
   )
 
-  SearchLight.save!(report)
-  SearchLight.save!(event)
+  SearchLight.save(report)
+  SearchLight.save(event)
   redirect("/admin/reports/$(id)")
 end
 

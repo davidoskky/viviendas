@@ -1,3 +1,4 @@
+__precompile__(false)
 module MapController
 
 using Genie
@@ -10,13 +11,13 @@ using ReportModel
 export index, public_geojson
 
 function index()
-  html(:map, :index)
+    html(:map, :index)
 end
 
 function public_geojson()
-  reports = SearchLight.find(Report, SQLWhereExpression("status = 'approved'
-    AND latitude IS NOT NULL AND longitude IS NOT NULL"))
-  Genie.Renderer.Json.json(ReportModel.public_geojson(reports))
+    all_approved = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
+    reports = filter(r -> !isnothing(r.latitude) && !isnothing(r.longitude), all_approved)
+    Genie.Renderer.Json.json(ReportModel.public_geojson(reports))
 end
 
 end
