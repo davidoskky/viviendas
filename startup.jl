@@ -6,6 +6,11 @@ using SearchLight
 using SearchLightPostgreSQL
 using GenieSession
 using GenieSessionFileSession
+using TimeZones
+using Dates
+
+# SearchLight cannot convert ZonedDateTime → DateTime on its own.
+Base.convert(::Type{DateTime}, z::ZonedDateTime) = DateTime(z)
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -15,7 +20,7 @@ Genie.config.server_port       = 8000
 Genie.config.websockets_server = false
 Genie.config.log_to_file       = false
 Genie.config.log_level         = Logging.Info
-Genie.config.secret_token      = get(ENV, "SECRET_KEY", bytes2hex(rand(UInt8, 32)))
+Genie.Secrets.secret_token!(get(ENV, "SECRET_KEY", Genie.Secrets.secret()))
 
 # ── LOAD_PATH ─────────────────────────────────────────────────────────────────
 
@@ -49,13 +54,14 @@ using .RateLimiter
 # ── Routes (loads controllers and models) ────────────────────────────────────
 
 include(joinpath(@__DIR__, "routes.jl"))
+using UserModel
 
 # ── Admin seed ────────────────────────────────────────────────────────────────
 
 let email    = get(ENV, "ADMIN_EMAIL", ""),
     password = get(ENV, "ADMIN_INITIAL_PASSWORD", "")
   if !isempty(email) && !isempty(password)
-    existing = SearchLight.findone(UserModel.User, SQLWhereExpression("email = ?", email))
+    existing = UserModel.find_by_email(email)
     if isnothing(existing)
       SearchLight.save!(UserModel.User(
         email         = email,

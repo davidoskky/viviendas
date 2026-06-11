@@ -25,7 +25,7 @@ CREATE TABLE users (
   email         TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'admin',
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at    TIMESTAMP NOT NULL DEFAULT now()
 );
 
 -- ── Reports ───────────────────────────────────────────────────────────────
@@ -53,10 +53,10 @@ CREATE TABLE reports (
 
   confidence        INTEGER CHECK (confidence >= 0 AND confidence <= 100),
 
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at        TIMESTAMP NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMP NOT NULL DEFAULT now(),
 
-  reviewed_at       TIMESTAMPTZ,
+  reviewed_at       TIMESTAMP,
   reviewed_by       UUID REFERENCES users(id)
 );
 
@@ -73,7 +73,7 @@ CREATE TABLE report_events (
   old_status  TEXT,
   new_status  TEXT,
   note        TEXT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at  TIMESTAMP NOT NULL DEFAULT now()
 );
 
 CREATE INDEX report_events_report_idx ON report_events(report_id);

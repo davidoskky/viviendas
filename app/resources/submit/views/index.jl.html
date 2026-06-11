@@ -3,7 +3,7 @@
 <% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors'>" * join(["<li>" * string(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
 
 <form method="POST" action="/submit">
-    <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+    <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
     <fieldset>
         <legend>Tipo / Categoría</legend>
         <label for="category">Categoría *</label>

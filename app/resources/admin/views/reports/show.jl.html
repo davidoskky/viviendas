@@ -57,19 +57,19 @@
     <div class="status-actions">
       <% if vars(:report).status != "approved" %>
       <form method="POST" action="/admin/reports/$(vars(:report).id)/approve" style="display:inline">
-        <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+        <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
         <button type="submit" class="btn-approve">Aprobar</button>
       </form>
       <% end %>
       <% if vars(:report).status != "rejected" %>
       <form method="POST" action="/admin/reports/$(vars(:report).id)/reject" style="display:inline">
-        <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+        <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
         <button type="submit" class="btn-reject">Rexeitar</button>
       </form>
       <% end %>
       <% if vars(:report).status != "needs_review" %>
       <form method="POST" action="/admin/reports/$(vars(:report).id)/needs-review" style="display:inline">
-        <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+        <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
         <button type="submit" class="btn-review">Necesita revisión</button>
       </form>
       <% end %>
@@ -79,7 +79,7 @@
   <section class="edit-section">
     <h3>Editar campos</h3>
     <form method="POST" action="/admin/reports/$(vars(:report).id)/update" class="inline-form">
-      <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+      <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
 
       <label for="category">Categoría</label>
       <select name="category" id="category">
