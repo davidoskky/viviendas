@@ -15,17 +15,18 @@
     </tr>
   </thead>
   <tbody>
-    <% for r in vars(:reports) %>
-    <tr>
-      <td><span class="badge badge-$(r.status)">$(r.status)</span></td>
-      <td>$(r.category)</td>
-      <td>$(something(r.address, "—"))</td>
-      <td>$(Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
-      <td>$(isnothing(r.confidence) ? "—" : "$(r.confidence)%")</td>
-      <td>$(something(r.source_type, "—"))</td>
-      <td><a href="/admin/reports/$(r.id)">Ver</a></td>
-    </tr>
-    <% end %>
+    $(join(map(vars(:reports)) do r
+      """<tr>
+        <td><span class="badge badge-$(r.status)">$(r.status)</span></td>
+        <td>$(r.category)</td>
+        <td>$(something(r.address, "—"))</td>
+        <td>$(Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
+        <td>$(isnothing(r.confidence) ? "—" : "$(r.confidence)%")</td>
+        <td>$(something(r.source_type, "—"))</td>
+        <td><a href="/admin/reports/$(r.id)">Ver</a></td>
+      </tr>"""
+    end, "\n"))
   </tbody>
 </table>
-<% isempty(vars(:reports)) ? "<p class='empty'>Non hai sinalacións neste estado.</p>" : "" %>
+
+$(isempty(vars(:reports)) ? "<p class='empty'>Non hai sinalacións neste estado.</p>" : "")

@@ -12,6 +12,13 @@
                 <a href="/" class="brand">Vivendas Santiago</a>
                 <a href="/submit">Enviar sinalación</a>
                 <a href="/map">Mapa</a>
+                <% if !isnothing(GenieSession.get(:admin_id)) %>
+                <a href="/admin/reports" class="nav-admin">Admin</a>
+                <form method="POST" action="/admin/logout" class="nav-logout-form">
+                    <input type="hidden" name="_csrf_token" value="$(CsrfHelper.csrf_token())" />
+                    <button type="submit" class="nav-logout">Saír</button>
+                </form>
+                <% end %>
             </nav>
         </header>
         <main><% @yield %></main>

@@ -246,6 +246,73 @@ tr:hover td {
     color: #444;
 }
 
+/* Admin logout button in nav */
+.nav-logout-form {
+    display: inline;
+    margin: 0;
+}
+.nav-logout {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.5);
+    color: #fff;
+    cursor: pointer;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    margin-top: 0;
+}
+.nav-logout:hover {
+    background: rgba(255,255,255,0.15);
+}
+
+/* Public map */
+.public-map {
+    height: 560px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+}
+
+.map-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.map-filter-btn {
+    padding: 0.3rem 0.9rem;
+    border: 2px solid var(--cat-color, #ccc);
+    border-radius: 20px;
+    background: transparent;
+    color: #333;
+    cursor: pointer;
+    font-size: 0.82rem;
+    margin-top: 0;
+    transition: background 0.12s, color 0.12s;
+}
+.map-filter-btn.active {
+    background: var(--cat-color, #ccc);
+    color: #fff;
+}
+.map-filter-btn:hover:not(.active) {
+    background: color-mix(in srgb, var(--cat-color, #ccc) 12%, transparent);
+}
+
+.map-count {
+    margin-left: auto;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+/* Edit section */
+.edit-section {
+    margin-top: 2rem;
+    border-top: 1px solid #eee;
+    padding-top: 1.5rem;
+}
+
 /* Map picker search row */
 #address_search {
     display: inline-block;

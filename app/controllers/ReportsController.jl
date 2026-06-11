@@ -18,6 +18,9 @@ function submit_form()
 end
 
 function submit_report()
+  CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ||
+    return html("Forbidden"; status = 403)
+
   category = postpayload(:category, "")
   lat_str  = postpayload(:latitude, "")
   lon_str  = postpayload(:longitude, "")

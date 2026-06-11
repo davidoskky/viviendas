@@ -37,6 +37,11 @@ let url = get(ENV, "DATABASE_URL",
   ))
 end
 
+# ── CSRF helper ───────────────────────────────────────────────────────────────
+
+include(joinpath(@__DIR__, "config", "initializers", "csrf.jl"))
+using .CsrfHelper
+
 # ── Routes (loads controllers and models) ────────────────────────────────────
 
 include(joinpath(@__DIR__, "routes.jl"))

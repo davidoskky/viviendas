@@ -18,13 +18,17 @@ export login_form, login, logout, reports, report_detail,
 
 # ── Auth helpers ──────────────────────────────────────────────────────────────
 
-# Returns redirect response if not logged in, nothing if OK.
 function require_admin()
   isnothing(GenieSession.get(:admin_id)) ? redirect("/admin/login") : nothing
 end
 
 function current_admin_id()
   GenieSession.get(:admin_id)
+end
+
+function check_csrf()
+  CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ? nothing :
+    html("Forbidden"; status = 403)
 end
 
 # ── Login / logout ────────────────────────────────────────────────────────────
@@ -34,6 +38,8 @@ function login_form()
 end
 
 function login()
+  r = check_csrf(); isnothing(r) || return r
+
   email    = postpayload(:email, "")
   password = postpayload(:password, "")
 
@@ -48,6 +54,7 @@ function login()
 end
 
 function logout()
+  r = check_csrf(); isnothing(r) || return r
   GenieSession.unset!(GenieSession.session(), :admin_id)
   redirect("/admin/login")
 end
@@ -112,16 +119,19 @@ end
 
 function approve()
   r = require_admin(); isnothing(r) || return r
+  r = check_csrf();    isnothing(r) || return r
   set_status("approved")
 end
 
 function reject()
   r = require_admin(); isnothing(r) || return r
+  r = check_csrf();    isnothing(r) || return r
   set_status("rejected")
 end
 
 function needs_review()
   r = require_admin(); isnothing(r) || return r
+  r = check_csrf();    isnothing(r) || return r
   set_status("needs_review")
 end
 
@@ -129,6 +139,7 @@ end
 
 function update_report()
   r = require_admin(); isnothing(r) || return r
+  r = check_csrf();    isnothing(r) || return r
 
   id     = Router.params(:id)
   report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
