@@ -43,6 +43,9 @@ end
 include(joinpath(@__DIR__, "config", "initializers", "csrf.jl"))
 using .CsrfHelper
 
+include(joinpath(@__DIR__, "config", "initializers", "rate_limit.jl"))
+using .RateLimiter
+
 # ── Routes (loads controllers and models) ────────────────────────────────────
 
 include(joinpath(@__DIR__, "routes.jl"))
