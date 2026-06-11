@@ -101,7 +101,7 @@ function set_status(new_status::String)
 
   event = ReportEvent(
     report_id  = report.id,
-    user_id    = isnothing(adm_id) ? nothing : DbId(adm_id),
+    user_id    = adm_id,
     event_type = "status_change",
     old_status = report.status,
     new_status = new_status,
@@ -110,7 +110,7 @@ function set_status(new_status::String)
 
   report.status      = new_status
   report.reviewed_at = now()
-  report.reviewed_by = isnothing(adm_id) ? nothing : DbId(adm_id)
+  report.reviewed_by = adm_id
 
   SearchLight.save(report)
   SearchLight.save(event)
@@ -166,7 +166,7 @@ function update_report()
   adm_id = current_admin_id()
   event = ReportEvent(
     report_id  = report.id,
-    user_id    = isnothing(adm_id) ? nothing : DbId(adm_id),
+    user_id    = adm_id,
     event_type = "edit",
     note       = postpayload(:note, nothing),
   )

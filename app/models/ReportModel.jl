@@ -31,7 +31,7 @@ mutable struct Report <: AbstractModel
     created_at::DateTime
     updated_at::DateTime
     reviewed_at::Union{DateTime,Nothing}
-    reviewed_by::Union{DbId,Nothing}
+    reviewed_by::Union{String,Nothing}  # UUID stored as string; Union{DbId,Nothing} breaks SearchLight hydration
 
     Report(;
         id=DbId(),
@@ -63,7 +63,7 @@ SearchLight.table(::Type{Report}) = "reports"
 mutable struct ReportEvent <: AbstractModel
     id::DbId
     report_id::DbId
-    user_id::Union{DbId,Nothing}
+    user_id::Union{String,Nothing}  # UUID stored as string; Union{DbId,Nothing} breaks SearchLight hydration
     event_type::String
     old_status::Union{String,Nothing}
     new_status::Union{String,Nothing}
