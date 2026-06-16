@@ -5,6 +5,7 @@
   <a href="?status=approved"     class='$(vars(:filter) == "approved"     ? "active" : "")'>$(Main.I18n.t("admin.tab.approved"))</a>
   <a href="?status=rejected"     class='$(vars(:filter) == "rejected"     ? "active" : "")'>$(Main.I18n.t("admin.tab.rejected"))</a>
   <a href="?status=needs_review" class='$(vars(:filter) == "needs_review" ? "active" : "")'>$(Main.I18n.t("admin.tab.needs_review"))</a>
+  <% vars(:current_role) == "admin" ? "<a href=\"/admin/users\">" * Main.I18n.t("admin.tab.users") * "</a>" : "" %>
 </nav>
 
 <table>
@@ -30,3 +31,8 @@
 </table>
 
 <% isempty(vars(:reports)) ? "<p class=\"empty\">" * Main.I18n.t("admin.reports.empty") * "</p>" : "" %>
+
+<nav class="pagination" style="display:flex; gap:1rem; margin-top:1rem">
+  <% vars(:page) > 1 ? "<a href=\"?status=$(vars(:filter))&page=$(vars(:page) - 1)\">$(Main.I18n.t("admin.page.prev"))</a>" : "" %>
+  <% vars(:has_next) ? "<a href=\"?status=$(vars(:filter))&page=$(vars(:page) + 1)\">$(Main.I18n.t("admin.page.next"))</a>" : "" %>
+</nav>

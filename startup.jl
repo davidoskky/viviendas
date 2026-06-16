@@ -4,13 +4,10 @@ using Genie.Renderer.Html
 using Logging
 using SearchLight
 using SearchLightPostgreSQL
+using GenieAuthentication
 using GenieSession
 using GenieSessionFileSession
-using TimeZones
 using Dates
-
-# SearchLight cannot convert ZonedDateTime → DateTime on its own.
-Base.convert(::Type{DateTime}, z::ZonedDateTime) = DateTime(z)
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +71,7 @@ let email    = get(ENV, "ADMIN_EMAIL", ""),
     existing = UserModel.find_by_email(email)
     if isnothing(existing)
       SearchLight.save!(UserModel.User(
+        name          = get(ENV, "ADMIN_NAME", "Admin"),
         email         = email,
         password_hash = UserModel.hash_password(password),
         role          = "admin",

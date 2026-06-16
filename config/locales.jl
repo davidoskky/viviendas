@@ -78,6 +78,7 @@ Dict{String,Dict{String,String}}(
         "login.label.password" => "Contrasinal",
         "login.btn"            => "Entrar",
         "login.error"          => "Email ou contrasinal incorrectos.",
+        "login.rate_limit"     => "Demasiados intentos. Inténtao de novo máis tarde.",
 
         # ── Admin reports list ─────────────────────────────────────────
         "admin.reports.title"     => "Sinalacións",
@@ -85,6 +86,7 @@ Dict{String,Dict{String,String}}(
         "admin.tab.approved"      => "Aprobadas",
         "admin.tab.rejected"      => "Rexeitadas",
         "admin.tab.needs_review"  => "Revisar",
+        "admin.tab.users"         => "Utentes",
         "admin.col.status"        => "Estado",
         "admin.col.category"      => "Categoría",
         "admin.col.address"       => "Enderezo",
@@ -93,6 +95,8 @@ Dict{String,Dict{String,String}}(
         "admin.col.source"        => "Orixe",
         "admin.action.view"       => "Ver",
         "admin.reports.empty"     => "Non hai sinalacións neste estado.",
+        "admin.page.prev"         => "← Anterior",
+        "admin.page.next"         => "Seguinte →",
 
         # ── Admin report detail ────────────────────────────────────────
         "admin.detail.back"            => "← Volver á lista",
@@ -129,6 +133,31 @@ Dict{String,Dict{String,String}}(
         "admin.detail.h.note"          => "Nota",
         "admin.detail.err_status"      => "Non se puido gardar o cambio de estado.",
         "admin.detail.err_update"      => "Non se puideron gardar os cambios.",
+
+        # ── Role labels ────────────────────────────────────────────────
+        "role.admin"  => "Administrador/a",
+        "role.member" => "Membro",
+
+        # ── User management ────────────────────────────────────────────
+        "admin.users.title"              => "Utentes",
+        "admin.users.new"                => "Novo utente",
+        "admin.users.empty"              => "Non hai utentes rexistrados.",
+        "admin.col.name"                 => "Nome",
+        "admin.col.role"                 => "Rol",
+        "admin.user.label.name"          => "Nome",
+        "admin.user.label.email"         => "Email",
+        "admin.user.label.password"      => "Contrasinal",
+        "admin.user.label.role"          => "Rol",
+        "admin.user.btn.create"          => "Crear utente",
+        "admin.user.btn.delete"          => "Eliminar",
+        "admin.user.err_name_required"   => "O nome é obrigatorio.",
+        "admin.user.err_email_required"  => "O email é obrigatorio.",
+        "admin.user.err_password_required" => "O contrasinal é obrigatorio.",
+        "admin.user.err_role_invalid"    => "Rol non válido.",
+        "admin.user.err_email_taken"     => "Xa existe un utente con ese email.",
+        "admin.user.err_create"          => "Non se puido crear o utente.",
+        "admin.user.err_delete"          => "Non se puido eliminar o utente.",
+        "admin.user.err_delete_self"     => "Non podes eliminarte a ti mesmo/a.",
     ),
 
     "es" => Dict{String,String}(
@@ -207,6 +236,7 @@ Dict{String,Dict{String,String}}(
         "login.label.password" => "Contraseña",
         "login.btn"            => "Entrar",
         "login.error"          => "Email o contraseña incorrectos.",
+        "login.rate_limit"     => "Demasiados intentos. Inténtalo de nuevo más tarde.",
 
         # ── Admin reports list ─────────────────────────────────────────
         "admin.reports.title"     => "Señalizaciones",
@@ -214,6 +244,7 @@ Dict{String,Dict{String,String}}(
         "admin.tab.approved"      => "Aprobadas",
         "admin.tab.rejected"      => "Rechazadas",
         "admin.tab.needs_review"  => "Revisar",
+        "admin.tab.users"         => "Usuarios",
         "admin.col.status"        => "Estado",
         "admin.col.category"      => "Categoría",
         "admin.col.address"       => "Dirección",
@@ -222,6 +253,8 @@ Dict{String,Dict{String,String}}(
         "admin.col.source"        => "Origen",
         "admin.action.view"       => "Ver",
         "admin.reports.empty"     => "No hay señalizaciones en este estado.",
+        "admin.page.prev"         => "← Anterior",
+        "admin.page.next"         => "Siguiente →",
 
         # ── Admin report detail ────────────────────────────────────────
         "admin.detail.back"            => "← Volver a la lista",
@@ -258,5 +291,30 @@ Dict{String,Dict{String,String}}(
         "admin.detail.h.note"          => "Nota",
         "admin.detail.err_status"      => "No se pudo guardar el cambio de estado.",
         "admin.detail.err_update"      => "No se pudieron guardar los cambios.",
+
+        # ── Role labels ────────────────────────────────────────────────
+        "role.admin"  => "Administrador/a",
+        "role.member" => "Miembro",
+
+        # ── User management ────────────────────────────────────────────
+        "admin.users.title"              => "Usuarios",
+        "admin.users.new"                => "Nuevo usuario",
+        "admin.users.empty"              => "No hay usuarios registrados.",
+        "admin.col.name"                 => "Nombre",
+        "admin.col.role"                 => "Rol",
+        "admin.user.label.name"          => "Nombre",
+        "admin.user.label.email"         => "Email",
+        "admin.user.label.password"      => "Contraseña",
+        "admin.user.label.role"          => "Rol",
+        "admin.user.btn.create"          => "Crear usuario",
+        "admin.user.btn.delete"          => "Eliminar",
+        "admin.user.err_name_required"   => "El nombre es obligatorio.",
+        "admin.user.err_email_required"  => "El email es obligatorio.",
+        "admin.user.err_password_required" => "La contraseña es obligatoria.",
+        "admin.user.err_role_invalid"    => "Rol no válido.",
+        "admin.user.err_email_taken"     => "Ya existe un usuario con ese email.",
+        "admin.user.err_create"          => "No se pudo crear el usuario.",
+        "admin.user.err_delete"          => "No se pudo eliminar el usuario.",
+        "admin.user.err_delete_self"     => "No puedes eliminarte a ti mismo/a.",
     ),
 )

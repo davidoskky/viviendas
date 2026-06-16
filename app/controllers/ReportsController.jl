@@ -59,7 +59,9 @@ function submit_report()
     osm_building_id    = isempty(osm_id_str) ? nothing : tryparse(Int64, osm_id_str),
     public_description = postpayload(:description, nothing)    |> strip_or_nothing,
     source_type        = source in ReportModel.VALID_SOURCES ? source : nothing,
-    evidence_url       = postpayload(:evidence_url, nothing)   |> strip_or_nothing,
+    evidence_url       = let u = Main.ViewHelpers.safe_url(postpayload(:evidence_url, nothing))
+      isempty(u) ? nothing : u
+    end,
     submitter_email    = postpayload(:submitter_email, nothing) |> strip_or_nothing,
     submitter_ip_hash  = ip_hash,
   )

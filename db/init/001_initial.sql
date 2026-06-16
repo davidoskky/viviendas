@@ -22,9 +22,10 @@ CREATE TYPE report_category AS ENUM (
 
 CREATE TABLE users (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          TEXT NOT NULL DEFAULT '',
   email         TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
-  role          TEXT NOT NULL DEFAULT 'admin',
+  role          TEXT NOT NULL DEFAULT 'member',
   created_at    TIMESTAMP NOT NULL DEFAULT now()
 );
 

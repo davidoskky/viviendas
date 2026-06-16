@@ -4,7 +4,7 @@ module ReportModel
 using SearchLight
 using Dates
 
-export Report, ReportEvent, public_geojson
+export Report, ReportEvent, public_geojson, validate_submission, set_report_status!
 
 const VALID_STATUSES = ["pending", "approved", "rejected", "needs_review"]
 const VALID_CATEGORIES = ["suspected_tourist_flat", "licensed_tourist_flat",
@@ -93,6 +93,32 @@ function SearchLight.Callbacks.on_exception(m::Union{Report,ReportEvent},
                                             ex::SearchLight.TypeConversionException)
     setfield!(m, ex.field, ex.value)
     m
+end
+
+# Validate fields on a new report submission; returns a vector of i18n error keys.
+function validate_submission(r::Report)::Vector{String}
+    errors = String[]
+    r.category ∉ VALID_CATEGORIES && push!(errors, "error.category_invalid")
+    (isnothing(r.latitude) || isnothing(r.longitude)) && push!(errors, "error.location_missing")
+    errors
+end
+
+# Update a report's status in-place and return a corresponding audit event ready to save.
+# Caller must persist both the report and the returned event.
+function set_report_status!(report::Report, new_status::String,
+                            reviewer_id, note)::ReportEvent
+    event = ReportEvent(
+        report_id  = report.id,
+        user_id    = isnothing(reviewer_id) ? nothing : string(reviewer_id),
+        event_type = "status_change",
+        old_status = report.status,
+        new_status = new_status,
+        note       = isnothing(note) ? nothing : (isempty(strip(string(note))) ? nothing : strip(string(note))),
+    )
+    report.status      = new_status
+    report.reviewed_at = now()
+    report.reviewed_by = isnothing(reviewer_id) ? nothing : string(reviewer_id)
+    event
 end
 
 function public_geojson(reports::Vector{Report})::Dict
