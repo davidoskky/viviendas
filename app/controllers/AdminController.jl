@@ -189,10 +189,15 @@ function update_report()
         (:address,            :address),
         (:public_description, :public_description),
         (:internal_notes,     :internal_notes),
-        (:evidence_url,       :evidence_url),
     ]
         val = postpayload(key, nothing)
         isnothing(val) || setproperty!(report, field, isempty(strip(val)) ? nothing : strip(val))
+    end
+
+    ev = postpayload(:evidence_url, nothing)
+    if !isnothing(ev)
+        u = Main.ViewHelpers.safe_url(ev)
+        report.evidence_url = isempty(u) ? nothing : u
     end
 
     lat_str  = postpayload(:latitude,   "")
@@ -211,10 +216,10 @@ function update_report()
         isnothing(conf) || (report.confidence = conf)
     end
 
-    uid = GenieAuthentication.get_authentication()
+    uid = str_or_nothing(GenieAuthentication.get_authentication())
     event = ReportEvent(
         report_id  = report.id,
-        user_id    = isnothing(uid) ? nothing : string(uid),
+        user_id    = uid,
         event_type = "edit",
         note       = postpayload(:note, nothing),
     )
@@ -251,9 +256,11 @@ function create_user()
     role     =       postpayload(:role,     "member")
 
     errors = String[]
-    isempty(name)     && push!(errors, Main.I18n.t("admin.user.err_name_required"))
-    isempty(email)    && push!(errors, Main.I18n.t("admin.user.err_email_required"))
-    isempty(password) && push!(errors, Main.I18n.t("admin.user.err_password_required"))
+    isempty(name)         && push!(errors, Main.I18n.t("admin.user.err_name_required"))
+    isempty(email)        && push!(errors, Main.I18n.t("admin.user.err_email_required"))
+    isempty(password)     && push!(errors, Main.I18n.t("admin.user.err_password_required"))
+    (!isempty(password) && length(password) < 8) &&
+        push!(errors, Main.I18n.t("admin.user.err_password_too_short"))
     role ∉ ("admin", "member") && push!(errors, Main.I18n.t("admin.user.err_role_invalid"))
 
     if isempty(errors) && !isnothing(UserModel.find_by_email(email))

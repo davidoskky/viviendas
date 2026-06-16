@@ -61,6 +61,6 @@ end
 function find_by_id(id::AbstractString)
     SearchLight.findone(User, id = String(id))
 end
-list_all() = SearchLight.find(User, SearchLight.SQLOrder("created_at", "ASC"))
+list_all() = SearchLight.find(User; order = SearchLight.SQLOrder("created_at", "ASC"))
 
 end

@@ -58,6 +58,21 @@ LogFilter.install_log_filter()
 include(joinpath(@__DIR__, "config", "initializers", "rate_limit.jl"))
 using .RateLimiter
 
+# ── Security headers ──────────────────────────────────────────────────────────
+
+push!(Genie.Router.pre_response_hooks, (req, res, params) -> begin
+    push!(res.headers, "X-Frame-Options"        => "DENY")
+    push!(res.headers, "X-Content-Type-Options" => "nosniff")
+    push!(res.headers, "Referrer-Policy"        => "strict-origin-when-cross-origin")
+    push!(res.headers, "Content-Security-Policy" =>
+        "default-src 'self'; " *
+        "script-src 'self' 'unsafe-inline' https://unpkg.com; " *
+        "style-src 'self' 'unsafe-inline'; " *
+        "img-src 'self' data: https://*.tile.openstreetmap.org; " *
+        "frame-ancestors 'none'")
+    req, res, params
+end)
+
 # ── Routes (loads controllers and models) ────────────────────────────────────
 
 include(joinpath(@__DIR__, "routes.jl"))
@@ -83,4 +98,4 @@ end
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-up(8000, "0.0.0.0", async = get(ENV, "JULIA_ENV", "dev") != "production")
+up(8000, "0.0.0.0", async = isinteractive())
