@@ -3,7 +3,6 @@ module ReportModel
 
 using SearchLight
 using Dates
-using JSON3
 
 export Report, ReportEvent, public_geojson
 
@@ -84,7 +83,19 @@ end
 
 SearchLight.table(::Type{ReportEvent}) = "report_events"
 
-function public_geojson(reports::Vector{Report})::String
+# SearchLight hydrates each field with `oftype(default_value, db_value)`. For a
+# nullable field whose default is `nothing` that becomes `convert(Nothing, value)`,
+# which throws whenever the column actually holds a value. On that failure
+# SearchLight calls this callback: set the raw DB value directly — `setfield!`
+# converts it to the field's *declared* type (e.g. Union{Float64,Nothing}), which
+# succeeds. Without this, reading back any report with coordinates fails.
+function SearchLight.Callbacks.on_exception(m::Union{Report,ReportEvent},
+                                            ex::SearchLight.TypeConversionException)
+    setfield!(m, ex.field, ex.value)
+    m
+end
+
+function public_geojson(reports::Vector{Report})::Dict
     features = map(reports) do r
         Dict(
             "type" => "Feature",
@@ -103,18 +114,14 @@ function public_geojson(reports::Vector{Report})::String
             ),
         )
     end
-    JSON3.write(Dict("type" => "FeatureCollection", "features" => features))
+    Dict("type" => "FeatureCollection", "features" => features)
 end
 
-function category_label(cat::String)::String
-    labels = Dict(
-        "suspected_tourist_flat" => "Piso turístico sen licenza",
-        "licensed_tourist_flat" => "Piso turístico con licenza",
-        "empty_flat" => "Piso baleiro",
-        "empty_building" => "Edificio baleiro",
-        "other" => "Outro",
-    )
-    get(labels, cat, cat)
+# Category labels are sourced from the i18n translations (config/locales.jl) so they
+# stay in sync with the rest of the UI. public_geojson has no request context, so it
+# uses the default locale (gl) for a deterministic, cacheable output.
+function category_label(cat::String, locale::AbstractString = "gl")::String
+    isdefined(Main, :I18n) ? Main.I18n.t("category." * cat, locale) : cat
 end
 
 end

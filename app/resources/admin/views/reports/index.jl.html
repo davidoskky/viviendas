@@ -1,32 +1,32 @@
-<h1>Sinalacións</h1>
+<h1>$(Main.I18n.t("admin.reports.title"))</h1>
 
 <nav class="status-tabs">
-  <a href="?status=pending"      class="$(vars(:filter) == "pending"      ? "active" : "")">Pendentes</a>
-  <a href="?status=approved"     class="$(vars(:filter) == "approved"     ? "active" : "")">Aprobadas</a>
-  <a href="?status=rejected"     class="$(vars(:filter) == "rejected"     ? "active" : "")">Rexeitadas</a>
-  <a href="?status=needs_review" class="$(vars(:filter) == "needs_review" ? "active" : "")">Revisar</a>
+  <a href="?status=pending"      class='$(vars(:filter) == "pending"      ? "active" : "")'>$(Main.I18n.t("admin.tab.pending"))</a>
+  <a href="?status=approved"     class='$(vars(:filter) == "approved"     ? "active" : "")'>$(Main.I18n.t("admin.tab.approved"))</a>
+  <a href="?status=rejected"     class='$(vars(:filter) == "rejected"     ? "active" : "")'>$(Main.I18n.t("admin.tab.rejected"))</a>
+  <a href="?status=needs_review" class='$(vars(:filter) == "needs_review" ? "active" : "")'>$(Main.I18n.t("admin.tab.needs_review"))</a>
 </nav>
 
 <table>
   <thead>
     <tr>
-      <th>Estado</th><th>Categoría</th><th>Enderezo</th>
-      <th>Data</th><th>Confianza</th><th>Orixe</th><th></th>
+      <th>$(Main.I18n.t("admin.col.status"))</th><th>$(Main.I18n.t("admin.col.category"))</th><th>$(Main.I18n.t("admin.col.address"))</th>
+      <th>$(Main.I18n.t("admin.col.date"))</th><th>$(Main.I18n.t("admin.col.confidence"))</th><th>$(Main.I18n.t("admin.col.source"))</th><th></th>
     </tr>
   </thead>
   <tbody>
-    $(join(map(vars(:reports)) do r
+    <% join(map(vars(:reports)) do r
       """<tr>
         <td><span class="badge badge-$(r.status)">$(r.status)</span></td>
-        <td>$(r.category)</td>
-        <td>$(something(r.address, "—"))</td>
-        <td>$(Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
+        <td>$(Main.ViewHelpers.h(Main.I18n.t("category." * r.category)))</td>
+        <td>$(isnothing(r.address) ? "—" : Main.ViewHelpers.h(r.address))</td>
+        <td>$(Main.Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
         <td>$(isnothing(r.confidence) ? "—" : "$(r.confidence)%")</td>
-        <td>$(something(r.source_type, "—"))</td>
-        <td><a href="/admin/reports/$(r.id)">Ver</a></td>
+        <td>$(isnothing(r.source_type) ? "—" : Main.ViewHelpers.h(Main.I18n.t("source." * r.source_type)))</td>
+        <td><a href="/admin/reports/$(r.id)">$(Main.I18n.t("admin.action.view"))</a></td>
       </tr>"""
-    end, "\n"))
+    end, "\n") %>
   </tbody>
 </table>
 
-$(isempty(vars(:reports)) ? "<p class='empty'>Non hai sinalacións neste estado.</p>" : "")
+<% isempty(vars(:reports)) ? "<p class=\"empty\">" * Main.I18n.t("admin.reports.empty") * "</p>" : "" %>

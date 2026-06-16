@@ -8,15 +8,15 @@
     <body class="login-page">
         <form class="login-form" method="POST" action="/admin/login">
             <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
-            <h1>Acceso admin</h1>
+            <h1>$(Main.I18n.t("login.title"))</h1>
             <% if haskey(vars(), :error) %>
-            <p class="error">$(vars(:error))</p>
+            <p class="error">$(Main.ViewHelpers.h(vars(:error)))</p>
             <% end %>
-            <label for="email">Email</label>
+            <label for="email">$(Main.I18n.t("login.label.email"))</label>
             <input type="email" name="email" id="email" required autofocus />
-            <label for="password">Contrasinal / Contraseña</label>
+            <label for="password">$(Main.I18n.t("login.label.password"))</label>
             <input type="password" name="password" id="password" required />
-            <button type="submit">Entrar</button>
+            <button type="submit">$(Main.I18n.t("login.btn"))</button>
         </form>
     </body>
 </html>

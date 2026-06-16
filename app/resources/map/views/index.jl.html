@@ -1,17 +1,18 @@
-<h1>Mapa de sinalacións</h1>
+<h1>$(Main.I18n.t("map.title"))</h1>
+<p class="map-intro">$(Main.I18n.t("map.intro"))</p>
 
 <div class="map-filters">
-  <button class="map-filter-btn active" data-category="suspected_tourist_flat" style="--cat-color:#e74c3c">Piso turístico sen licenza</button>
-  <button class="map-filter-btn active" data-category="licensed_tourist_flat"  style="--cat-color:#e67e22">Piso turístico con licenza</button>
-  <button class="map-filter-btn active" data-category="empty_flat"             style="--cat-color:#3498db">Piso baleiro</button>
-  <button class="map-filter-btn active" data-category="empty_building"         style="--cat-color:#8e44ad">Edificio baleiro</button>
-  <button class="map-filter-btn active" data-category="other"                  style="--cat-color:#7f8c8d">Outro</button>
+  <button class="map-filter-btn active" data-category="suspected_tourist_flat" style="--cat-color:#e74c3c">$(Main.I18n.t("category.suspected_tourist_flat"))</button>
+  <button class="map-filter-btn active" data-category="licensed_tourist_flat"  style="--cat-color:#e67e22">$(Main.I18n.t("category.licensed_tourist_flat"))</button>
+  <button class="map-filter-btn active" data-category="empty_flat"             style="--cat-color:#3498db">$(Main.I18n.t("category.empty_flat"))</button>
+  <button class="map-filter-btn active" data-category="empty_building"         style="--cat-color:#8e44ad">$(Main.I18n.t("category.empty_building"))</button>
+  <button class="map-filter-btn active" data-category="other"                  style="--cat-color:#7f8c8d">$(Main.I18n.t("category.other"))</button>
   <span id="map-count" class="map-count"></span>
 </div>
 
 <div id="public-map" class="public-map"></div>
 
-<p class="hint"><a href="/submit">Enviar sinalación</a></p>
+<p class="map-cta"><a href="/submit">$(Main.I18n.t("map.submit"))</a></p>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

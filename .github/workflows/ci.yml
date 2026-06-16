@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: viviendas
+          POSTGRES_USER: viviendas
+          POSTGRES_PASSWORD: viviendas_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U viviendas"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://viviendas:viviendas_dev@localhost:5432/viviendas
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.12'
+
+      - uses: julia-actions/cache@v2
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Load database schema
+        run: |
+          PGPASSWORD=viviendas_dev psql -h localhost -U viviendas -d viviendas \
+            -f db/init/001_initial.sql
+
+      - name: Instantiate Julia environment
+        run: julia --project -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Run tests
+        run: julia --project test/runtests.jl

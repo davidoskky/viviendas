@@ -1,129 +1,97 @@
-<h1>Enviar sinalación / Enviar señalización</h1>
+<h1>$(Main.I18n.t("submit.title"))</h1>
 
-<% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors'>" * join(["<li>" * string(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
+<% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
 
 <form method="POST" action="/submit">
     <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+
     <fieldset>
-        <legend>Tipo / Categoría</legend>
-        <label for="category">Categoría *</label>
+        <legend>$(Main.I18n.t("submit.legend.category"))</legend>
+        <label for="category">$(Main.I18n.t("submit.label.category"))</label>
         <select name="category" id="category" required>
-            <option value="">-- Selecciona --</option>
-            <option value="suspected_tourist_flat">
-                Piso turístico sen licenza / sin licencia
-            </option>
-            <option value="licensed_tourist_flat">
-                Piso turístico con licenza / con licencia
-            </option>
-            <option value="empty_flat">Piso baleiro / Piso vacío</option>
-            <option value="empty_building">
-                Edificio baleiro / Edificio vacío
-            </option>
-            <option value="other">Outro / Otro</option>
+            <option value="">$(Main.I18n.t("submit.option.select"))</option>
+            <option value="suspected_tourist_flat">$(Main.I18n.t("category.suspected_tourist_flat"))</option>
+            <option value="licensed_tourist_flat">$(Main.I18n.t("category.licensed_tourist_flat"))</option>
+            <option value="empty_flat">$(Main.I18n.t("category.empty_flat"))</option>
+            <option value="empty_building">$(Main.I18n.t("category.empty_building"))</option>
+            <option value="other">$(Main.I18n.t("category.other"))</option>
         </select>
     </fieldset>
 
     <fieldset>
-        <legend>Localización</legend>
-        <label for="address_search">Buscar enderezo / Buscar dirección</label>
-        <div style="display: flex; gap: 0.5rem">
+        <legend>$(Main.I18n.t("submit.legend.location"))</legend>
+        <label for="address_search">$(Main.I18n.t("submit.label.address_search"))</label>
+        <div class="address-search-row">
             <input
                 type="text"
                 id="address_search"
-                placeholder="Ex: Rúa do Franco 10, Santiago"
+                placeholder='$(Main.I18n.t("submit.placeholder.address_search"))'
                 autocomplete="off"
-                style="flex: 1"
             />
-            <button
-                type="button"
-                id="btn_search"
-                style="margin-top: 0; padding: 0.5rem 0.75rem"
-            >
-                Buscar
-            </button>
+            <button type="button" id="btn_search">$(Main.I18n.t("submit.btn.search"))</button>
         </div>
-        <div
-            id="map_picker"
-            style="
-                height: 400px;
-                margin-top: 0.75rem;
-                border: 1px solid #ccc;
-                border-radius: 4px;
-            "
-        ></div>
-        <label for="address">Enderezo / Dirección</label>
+        <div id="map_picker"></div>
+        <label for="address">$(Main.I18n.t("submit.label.address"))</label>
         <input
             type="text"
             name="address"
             id="address"
-            placeholder="Rúa, número, piso"
+            placeholder='$(Main.I18n.t("submit.placeholder.address"))'
         />
         <input type="hidden" name="latitude" id="latitude" />
         <input type="hidden" name="longitude" id="longitude" />
         <input type="hidden" name="osm_building_id" id="osm_building_id" />
         <p id="coords_display" class="hint"></p>
-        <p id="outside_warning" class="warning" style="display: none">
-            ⚠️ Esta localización está fóra da comarca / fuera de la comarca.
+        <p id="outside_warning" class="warning" style="display:none">
+            $(Main.I18n.t("submit.outside_warning"))
         </p>
     </fieldset>
 
     <fieldset>
-        <legend>Información adicional</legend>
-        <label for="description"
-            >Descrición pública / Descripción pública</label
-        >
+        <legend>$(Main.I18n.t("submit.legend.extra"))</legend>
+        <label for="description">$(Main.I18n.t("submit.label.description"))</label>
         <textarea
             name="description"
             id="description"
             rows="4"
-            placeholder="Describe o que observaches, sen datos persoais / sin datos personales"
+            placeholder='$(Main.I18n.t("submit.placeholder.description"))'
         ></textarea>
-        <label for="source_type">Orixe / Origen</label>
+        <label for="source_type">$(Main.I18n.t("submit.label.source"))</label>
         <select name="source_type" id="source_type">
-            <option value="">-- Opcional --</option>
-            <option value="neighbour_report">Informe veciñal / vecinal</option>
-            <option value="platform_listing">Anuncio en plataforma</option>
-            <option value="field_observation">Observación directa</option>
-            <option value="public_register">
-                Rexistro público / Registro público
-            </option>
-            <option value="other">Outro / Otro</option>
+            <option value="">$(Main.I18n.t("submit.option.optional"))</option>
+            <option value="neighbour_report">$(Main.I18n.t("source.neighbour_report"))</option>
+            <option value="platform_listing">$(Main.I18n.t("source.platform_listing"))</option>
+            <option value="field_observation">$(Main.I18n.t("source.field_observation"))</option>
+            <option value="public_register">$(Main.I18n.t("source.public_register"))</option>
+            <option value="other">$(Main.I18n.t("source.other"))</option>
         </select>
-        <label for="evidence_url">URL de evidencia (opcional)</label>
+        <label for="evidence_url">$(Main.I18n.t("submit.label.evidence_url"))</label>
         <input
             type="url"
             name="evidence_url"
             id="evidence_url"
             placeholder="https://..."
         />
-        <label for="submitter_email"
-            >Email (opcional, só para seguimento / solo para seguimiento)</label
-        >
+        <label for="submitter_email">$(Main.I18n.t("submit.label.email"))</label>
         <input
             type="email"
             name="submitter_email"
             id="submitter_email"
-            placeholder="non se publicará / nunca se publicará"
+            placeholder='$(Main.I18n.t("submit.placeholder.email"))'
         />
     </fieldset>
 
     <fieldset>
-        <legend>Declaración de boa fe / Declaración de buena fe</legend>
+        <legend>$(Main.I18n.t("submit.legend.consent"))</legend>
         <label>
             <input type="checkbox" name="consent_checkbox" value="1" required />
-            Declaro que envío esta información de boa fe e que non contén datos
-            persoais identificables sen consentimento. / Declaro que envío esta
-            información de buena fe y que no contiene datos personales
-            identificables sin consentimiento.
+            $(Main.I18n.t("submit.consent_text"))
         </label>
     </fieldset>
 
-    <button type="submit">Enviar sinalación / Enviar señalización</button>
+    <button type="submit">$(Main.I18n.t("submit.btn.submit"))</button>
 </form>
 
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/map_picker.js"></script>

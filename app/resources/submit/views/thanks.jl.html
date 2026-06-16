@@ -1,11 +1,9 @@
 <div class="thanks">
-    <h1>Grazas pola túa sinalación / Gracias por tu señalización</h1>
-    <p>
-        A túa sinalación foi recibida e será revisada polo equipo antes de
-        aparecer no mapa público.<br />
-        Tu señalización ha sido recibida y será revisada por el equipo antes de
-        aparecer en el mapa público.
-    </p>
-    <a href="/submit">Enviar outra / Enviar otra</a> &nbsp;·&nbsp;
-    <a href="/map">Ver o mapa / Ver el mapa</a>
+    <div class="thanks-icon">✓</div>
+    <h1>$(Main.I18n.t("thanks.title"))</h1>
+    <p>$(Main.I18n.t("thanks.body"))</p>
+    <div class="thanks-links">
+        <a href="/map">$(Main.I18n.t("thanks.map"))</a>
+        <a href="/submit" class="primary">$(Main.I18n.t("thanks.again"))</a>
+    </div>
 </div>

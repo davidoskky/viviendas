@@ -18,7 +18,7 @@ function submit_form()
 end
 
 function submit_report()
-  CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ||
+  Main.CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ||
     return html("Forbidden"; status = 403)
 
   # Compute IP hash early so it doubles as the rate-limit key
@@ -26,9 +26,8 @@ function submit_report()
                 get(Genie.Requests.getheaders(), "REMOTE_ADDR", ""))
   ip_hash = isempty(ip_raw) ? "" : bytes2hex(sha256(split(ip_raw, ",")[1] |> strip))
 
-  RateLimiter.check_rate_limit(ip_hash) ||
-    return html(:submit, :index;
-      errors = ["Demasiadas sinalacións. Inténtao de novo máis tarde. / Demasiadas señalizaciones. Inténtalo de nuevo más tarde."])
+  Main.RateLimiter.check_rate_limit(ip_hash) ||
+    return html(:submit, :index; errors = [Main.I18n.t("error.rate_limit")])
 
   category = postpayload(:category, "")
   lat_str  = postpayload(:latitude, "")
@@ -36,9 +35,9 @@ function submit_report()
   consent  = postpayload(:consent_checkbox, "")
 
   errors = String[]
-  category in ReportModel.VALID_CATEGORIES || push!(errors, "Categoría non válida.")
-  (isempty(lat_str) || isempty(lon_str)) && push!(errors, "Indica a localización no mapa.")
-  isempty(consent) && push!(errors, "Debes aceptar a declaración de boa fe.")
+  category in ReportModel.VALID_CATEGORIES || push!(errors, Main.I18n.t("error.category_invalid"))
+  (isempty(lat_str) || isempty(lon_str)) && push!(errors, Main.I18n.t("error.location_missing"))
+  isempty(consent) && push!(errors, Main.I18n.t("error.consent_required"))
 
   if !isempty(errors)
     return html(:submit, :index; errors = errors)
@@ -47,7 +46,7 @@ function submit_report()
   lat = tryparse(Float64, lat_str)
   lon = tryparse(Float64, lon_str)
   (isnothing(lat) || isnothing(lon)) && return html(:submit, :index;
-    errors = ["Coordenadas non válidas."])
+    errors = [Main.I18n.t("error.coords_invalid")])
 
   osm_id_str = postpayload(:osm_building_id, "")
   source     = postpayload(:source_type, "")
@@ -65,7 +64,12 @@ function submit_report()
     submitter_ip_hash  = ip_hash,
   )
 
-  SearchLight.save(report)
+  try
+    SearchLight.save!(report)
+  catch ex
+    @error "Failed to save report submission" exception = (ex, catch_backtrace())
+    return html(:submit, :index; errors = [Main.I18n.t("error.save_failed")])
+  end
   redirect("/thanks")
 end
 

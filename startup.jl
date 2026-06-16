@@ -48,6 +48,16 @@ end
 include(joinpath(@__DIR__, "config", "initializers", "csrf.jl"))
 using .CsrfHelper
 
+include(joinpath(@__DIR__, "config", "initializers", "view_helpers.jl"))
+using .ViewHelpers
+
+include(joinpath(@__DIR__, "config", "initializers", "i18n.jl"))
+using .I18n
+
+include(joinpath(@__DIR__, "config", "initializers", "logging.jl"))
+using .LogFilter
+LogFilter.install_log_filter()
+
 include(joinpath(@__DIR__, "config", "initializers", "rate_limit.jl"))
 using .RateLimiter
 
@@ -75,4 +85,4 @@ end
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-up(8000, "0.0.0.0", async = false)
+up(8000, "0.0.0.0", async = get(ENV, "JULIA_ENV", "dev") != "production")

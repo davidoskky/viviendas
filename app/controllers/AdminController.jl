@@ -27,7 +27,7 @@ function current_admin_id()
 end
 
 function check_csrf()
-  CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ? nothing :
+  Main.CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ? nothing :
     html("Forbidden"; status = 403)
 end
 
@@ -49,7 +49,7 @@ function login()
     GenieSession.set!(:admin_id, string(user.id))
     redirect("/admin/reports")
   else
-    html(:admin, "login"; layout = nothing, error = "Email ou contrasinal incorrectos.")
+    html(:admin, "login"; layout = nothing, error = Main.I18n.t("login.error"))
   end
 end
 
@@ -67,8 +67,8 @@ function reports()
   status_filter = getpayload(:status, "pending")
   status_filter in ReportModel.VALID_STATUSES || (status_filter = "pending")
 
-  report_list = SearchLight.find(Report,
-    SQLWhereExpression("status = ?", status_filter),
+  report_list = SearchLight.find(Report;
+    status = status_filter,
     order = SQLOrder("created_at", "DESC"))
 
   html(:admin, "reports/index"; reports = report_list, filter = status_filter)
@@ -76,25 +76,34 @@ end
 
 # ── Report detail ─────────────────────────────────────────────────────────────
 
+# Look up by UUID primary key. Bound kwargs let Postgres infer the parameter as
+# uuid; a manual "id::text = ?" SQLWhereExpression produces invalid SQL in this
+# SearchLight version, and findone has no positional SQLWhereExpression method.
+find_report(id) = SearchLight.findone(Report; id = id)
+
+function render_detail(report; error = nothing)
+  events = SearchLight.find(ReportEvent;
+    report_id = string(report.id),
+    order = SQLOrder("created_at", "ASC"))
+
+  html(:admin, "reports/show"; report = report, events = events, error = error)
+end
+
 function report_detail()
   r = require_admin(); isnothing(r) || return r
 
   id     = Router.params(:id)
-  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  report = find_report(id)
   isnothing(report) && return html("Not found"; status = 404)
 
-  events = SearchLight.find(ReportEvent,
-    SQLWhereExpression("report_id::text = ?", id),
-    order = SQLOrder("created_at", "ASC"))
-
-  html(:admin, "reports/show"; report = report, events = events)
+  render_detail(report)
 end
 
 # ── Status transitions ────────────────────────────────────────────────────────
 
 function set_status(new_status::String)
   id     = Router.params(:id)
-  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  report = find_report(id)
   isnothing(report) && return html("Not found"; status = 404)
 
   adm_id = current_admin_id()
@@ -112,8 +121,13 @@ function set_status(new_status::String)
   report.reviewed_at = now()
   report.reviewed_by = adm_id
 
-  SearchLight.save(report)
-  SearchLight.save(event)
+  try
+    SearchLight.save!(report)   # persist the status change first
+    SearchLight.save!(event)    # then the audit entry, so it can't claim an unsaved change
+  catch ex
+    @error "Failed to change report status" report_id = id status = new_status exception = (ex, catch_backtrace())
+    return render_detail(report; error = Main.I18n.t("admin.detail.err_status"))
+  end
   redirect("/admin/reports/$(id)")
 end
 
@@ -142,7 +156,7 @@ function update_report()
   r = check_csrf();    isnothing(r) || return r
 
   id     = Router.params(:id)
-  report = SearchLight.findone(Report, SQLWhereExpression("id::text = ?", id))
+  report = find_report(id)
   isnothing(report) && return html("Not found"; status = 404)
 
   for (field, key) in [
@@ -156,12 +170,23 @@ function update_report()
     isnothing(val) || setproperty!(report, field, isempty(strip(val)) ? nothing : strip(val))
   end
 
+  # Only overwrite numeric fields when the input parses; a failed parse must not
+  # clobber a valid stored value with `nothing`.
   lat_str  = postpayload(:latitude,   "")
   lon_str  = postpayload(:longitude,  "")
   conf_str = postpayload(:confidence, "")
-  !isempty(lat_str)  && (report.latitude   = tryparse(Float64, lat_str))
-  !isempty(lon_str)  && (report.longitude  = tryparse(Float64, lon_str))
-  !isempty(conf_str) && (report.confidence = tryparse(Int, conf_str))
+  if !isempty(lat_str)
+    lat = tryparse(Float64, lat_str)
+    isnothing(lat) || (report.latitude = lat)
+  end
+  if !isempty(lon_str)
+    lon = tryparse(Float64, lon_str)
+    isnothing(lon) || (report.longitude = lon)
+  end
+  if !isempty(conf_str)
+    conf = tryparse(Int, conf_str)
+    isnothing(conf) || (report.confidence = conf)
+  end
 
   adm_id = current_admin_id()
   event = ReportEvent(
@@ -171,8 +196,13 @@ function update_report()
     note       = postpayload(:note, nothing),
   )
 
-  SearchLight.save(report)
-  SearchLight.save(event)
+  try
+    SearchLight.save!(report)
+    SearchLight.save!(event)
+  catch ex
+    @error "Failed to update report" report_id = id exception = (ex, catch_backtrace())
+    return render_detail(report; error = Main.I18n.t("admin.detail.err_update"))
+  end
   redirect("/admin/reports/$(id)")
 end
 

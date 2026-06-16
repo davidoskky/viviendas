@@ -10,6 +10,16 @@
     other:                  { label: "Outro",                      color: "#7f8c8d" },
   };
 
+  // Escape user-controlled text before injecting into popup HTML.
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   const mapEl = document.getElementById("public-map");
   if (!mapEl) return;
 
@@ -41,15 +51,22 @@
       });
 
       const p = f.properties;
-      let popup = `<strong>${cat.label}</strong>`;
-      if (p.address)     popup += `<br><span style="font-size:.9em">${p.address}</span>`;
-      if (p.description) popup += `<br><em style="font-size:.85em">${p.description}</em>`;
-      if (p.confidence)  popup += `<br><small>Confianza: ${p.confidence}%</small>`;
+      let popup =
+        `<div style="min-width:160px;max-width:220px;line-height:1.5">` +
+        `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${cat.color};margin-right:5px;vertical-align:middle"></span>` +
+        `<strong style="font-size:.92rem">${esc(cat.label)}</strong>`;
+      if (p.address)
+        popup += `<div style="margin-top:5px;font-size:.85rem;color:#444">${esc(p.address)}</div>`;
+      if (p.description)
+        popup += `<div style="margin-top:4px;font-size:.82rem;color:#555;font-style:italic">${esc(p.description)}</div>`;
+      if (p.confidence)
+        popup += `<div style="margin-top:6px;font-size:.78rem;color:#888">Confianza: <strong>${esc(p.confidence)}%</strong></div>`;
       if (p.reviewed_at) {
         const d = new Date(p.reviewed_at).toLocaleDateString("gl-ES");
-        popup += `<br><small>${d}</small>`;
+        popup += `<div style="font-size:.78rem;color:#aaa">${d}</div>`;
       }
-      m.bindPopup(popup);
+      popup += `</div>`;
+      m.bindPopup(popup, { maxWidth: 240 });
       layerGroup.addLayer(m);
     });
 
