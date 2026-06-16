@@ -1,0 +1,29 @@
+<a href="/admin/users">← $(Main.I18n.t("admin.users.title"))</a>
+<h1>$(Main.I18n.t("admin.users.new"))</h1>
+
+<% (haskey(vars(), :errors) && !isempty(vars(:errors))) ? "<ul class='errors'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
+
+<form method="POST" action="/admin/users" style="max-width:480px">
+  <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+
+  <fieldset>
+    <legend>$(Main.I18n.t("admin.users.new"))</legend>
+
+    <label for="name">$(Main.I18n.t("admin.user.label.name"))</label>
+    <input type="text" name="name" id="name" required />
+
+    <label for="email">$(Main.I18n.t("admin.user.label.email"))</label>
+    <input type="email" name="email" id="email" required />
+
+    <label for="password">$(Main.I18n.t("admin.user.label.password"))</label>
+    <input type="password" name="password" id="password" required autocomplete="new-password" />
+
+    <label for="role">$(Main.I18n.t("admin.user.label.role"))</label>
+    <select name="role" id="role">
+      <option value="member">$(Main.I18n.t("role.member"))</option>
+      <option value="admin">$(Main.I18n.t("role.admin"))</option>
+    </select>
+  </fieldset>
+
+  <button type="submit">$(Main.I18n.t("admin.user.btn.create"))</button>
+</form>

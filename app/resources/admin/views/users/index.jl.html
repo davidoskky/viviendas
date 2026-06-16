@@ -1,0 +1,43 @@
+<h1>$(Main.I18n.t("admin.users.title"))</h1>
+
+<% (haskey(vars(), :error) && !isnothing(vars(:error))) ? "<p class=\"error\">" * Main.ViewHelpers.h(vars(:error)) * "</p>" : "" %>
+
+<div style="display:flex; justify-content:flex-end; margin-bottom:1rem">
+  <a href="/admin/users/new" class="btn-approve" style="text-decoration:none; margin-top:0; padding:0.5rem 1.1rem; font-size:0.9rem">
+    + $(Main.I18n.t("admin.users.new"))
+  </a>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>$(Main.I18n.t("admin.col.name"))</th>
+      <th>$(Main.I18n.t("admin.col.email"))</th>
+      <th>$(Main.I18n.t("admin.col.role"))</th>
+      <th>$(Main.I18n.t("admin.col.date"))</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% join(map(vars(:users)) do u
+      role_label = Main.ViewHelpers.h(Main.I18n.t("role." * u.role))
+      """<tr>
+        <td>$(Main.ViewHelpers.h(u.name))</td>
+        <td>$(Main.ViewHelpers.h(u.email))</td>
+        <td><span class="badge badge-$(u.role == "admin" ? "approved" : "needs_review")">$(role_label)</span></td>
+        <td>$(Main.Dates.format(u.created_at, "dd/mm/yyyy"))</td>
+        <td>
+          <form method="POST" action="/admin/users/$(u.id)/delete" style="display:inline"
+                onsubmit="return confirm('$(Main.I18n.t("admin.user.btn.delete"))?')">
+            <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+            <button type="submit" class="btn-reject" style="margin-top:0; padding:0.25rem 0.65rem; font-size:0.82rem">
+              $(Main.I18n.t("admin.user.btn.delete"))
+            </button>
+          </form>
+        </td>
+      </tr>"""
+    end, "\n") %>
+  </tbody>
+</table>
+
+<% isempty(vars(:users)) ? "<p class=\"empty\">" * Main.I18n.t("admin.users.empty") * "</p>" : "" %>
