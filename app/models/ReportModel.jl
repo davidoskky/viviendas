@@ -91,7 +91,11 @@ SearchLight.table(::Type{ReportEvent}) = "report_events"
 # succeeds. Without this, reading back any report with coordinates fails.
 function SearchLight.Callbacks.on_exception(m::Union{Report,ReportEvent},
                                             ex::SearchLight.TypeConversionException)
-    setfield!(m, ex.field, ex.value)
+    ft  = fieldtype(typeof(m), ex.field)
+    # Unwrap Union{T, Nothing} → T so we can convert numeric types (e.g. Int32 → Int64)
+    inner = ft isa Union ? (ft.a === Nothing ? ft.b : ft.a) : ft
+    val = try convert(inner, ex.value) catch; ex.value end
+    setfield!(m, ex.field, val)
     m
 end
 

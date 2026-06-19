@@ -18,7 +18,7 @@ function public_geojson()
     all_approved = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
     reports = filter(r -> !isnothing(r.latitude) && !isnothing(r.longitude), all_approved)
     Genie.Renderer.Json.json(ReportModel.public_geojson(reports);
-        headers = ["Cache-Control" => "public, max-age=300"])
+        headers = Dict("Cache-Control" => "public, max-age=300"))
 end
 
 end

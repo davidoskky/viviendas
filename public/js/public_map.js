@@ -1,4 +1,4 @@
-(function () {
+window.addEventListener("load", function () {
   const CENTER = [42.8782, -8.5448];
   const ZOOM = 13;
 
@@ -10,7 +10,6 @@
     other:                  { label: "Outro",                      color: "#7f8c8d" },
   };
 
-  // Escape user-controlled text before injecting into popup HTML.
   function esc(s) {
     return String(s)
       .replace(/&/g, "&amp;")
@@ -22,6 +21,9 @@
 
   const mapEl = document.getElementById("public-map");
   if (!mapEl) return;
+
+  // Set an explicit pixel height so Leaflet can measure the container correctly.
+  mapEl.style.height = Math.max(Math.round(window.innerHeight * 0.72), 400) + "px";
 
   const map = L.map("public-map").setView(CENTER, ZOOM);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -98,4 +100,4 @@
       renderMarkers();
     });
   });
-})();
+});

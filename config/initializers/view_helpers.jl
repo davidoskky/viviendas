@@ -2,7 +2,7 @@ module ViewHelpers
 
 using Genie.Renderer.Html  # reexports escapeHTML from HttpCommon
 
-export h, safe_url
+export h, safe_url, strip_or_nothing
 
 # HTML-escape any user-controlled value for safe interpolation into templates.
 # Genie .jl.html templates emit `$(...)` and `<% %>` output raw, so every dynamic

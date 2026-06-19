@@ -12,7 +12,7 @@ using .AdminController
 # ── Public ────────────────────────────────────────────────────────────────────
 
 route("/") do
-  redirect("/submit")
+  redirect("/map")
 end
 
 route("/submit", ReportsController.submit_form)

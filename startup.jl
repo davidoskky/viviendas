@@ -67,7 +67,7 @@ push!(Genie.Router.pre_response_hooks, (req, res, params) -> begin
     push!(res.headers, "Content-Security-Policy" =>
         "default-src 'self'; " *
         "script-src 'self' 'unsafe-inline' https://unpkg.com; " *
-        "style-src 'self' 'unsafe-inline'; " *
+        "style-src 'self' 'unsafe-inline' https://unpkg.com; " *
         "img-src 'self' data: https://*.tile.openstreetmap.org; " *
         "frame-ancestors 'none'")
     req, res, params
