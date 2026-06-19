@@ -14,11 +14,11 @@ default:
 # Push local commits then rebuild and restart the app on the server
 deploy:
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} --profile production build app && {{compose}} --profile production up -d'
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
 
 # Restart the app container without rebuilding (picks up .env changes instantly)
 restart:
-    ssh {{host}} 'cd {{dir}} && {{compose}} --profile production restart app'
+    ssh {{host}} 'cd {{dir}} && {{compose}} restart app'
 
 # Apply a local SQL migration to the production database
 # Usage: just migrate db/migrations/004_rework_fields.sql
@@ -68,7 +68,7 @@ setup repo_url:
 
 # Start the full production stack (db + app + caddy) — run after setup
 start:
-    ssh {{host}} 'cd {{dir}} && {{compose}} --profile production up -d'
+    ssh {{host}} 'cd {{dir}} && {{compose}} up -d'
     @echo ""
     @echo "Stack started. Check status with: just status"
     @echo "Tail logs with:                   just logs"
