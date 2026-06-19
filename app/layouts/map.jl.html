@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="gl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Vivendas Santiago</title>
+        <link rel="stylesheet" href="/css/app.css" />
+    </head>
+    <body>
+        <header>
+            <nav>
+                <a href="/" class="brand">$(Main.I18n.t("nav.brand"))</a>
+                <button class="nav-toggle" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')==='true'?'false':'true');document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+                <div class="nav-links">
+                    <a href="/submit">$(Main.I18n.t("nav.submit"))</a>
+                    <a href="/map">$(Main.I18n.t("nav.map"))</a>
+                    <% if Main.GenieAuthentication.is_authenticated() %>
+                    <a href="/admin/reports" class="nav-admin">$(Main.I18n.t("nav.admin"))</a>
+                    <a href="/admin/profile">$(Main.I18n.t("nav.profile"))</a>
+                    <form method="POST" action="/admin/logout" class="nav-logout-form">
+                        <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+                        <button type="submit" class="nav-logout">$(Main.I18n.t("nav.logout"))</button>
+                    </form>
+                    <% end %>
+                    <span class="nav-lang">
+                        <a href="?lang=gl">$(Main.I18n.t("lang.gl"))</a>
+                        <a href="?lang=es">$(Main.I18n.t("lang.es"))</a>
+                    </span>
+                </div>
+            </nav>
+        </header>
+        <main class="page-map"><% @yield %></main>
+        <footer>
+            <p>$(Main.I18n.t("footer.text"))</p>
+        </footer>
+    </body>
+</html>
