@@ -1,7 +1,9 @@
 # Server to deploy to. Override on the command line: just host=user@myserver deploy
-host := "asclepius"
+host    := "asclepius"
 # Path on the server where the repo lives
-dir  := "/opt/viviendas"
+dir     := "/opt/viviendas"
+# Git remote
+repo    := "git@github.com:davide-grheco/viviendas.git"
 # Container engine
 compose := "podman compose"
 
@@ -58,9 +60,8 @@ shell:
 # ── First-time setup (run once on a fresh server) ──────────────────────────────
 
 # Clone the repo on the server — run once, then copy .env and run `just start`
-# Usage: just setup git@github.com:org/viviendas.git
-setup repo_url:
-    ssh {{host}} "git clone {{repo_url}} {{dir}}"
+setup:
+    ssh {{host}} "git clone {{repo}} {{dir}}"
     @echo ""
     @echo "Repo cloned. Next steps:"
     @echo "  1. Copy your .env:  scp .env {{host}}:{{dir}}/.env"
