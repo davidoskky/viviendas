@@ -1,7 +1,7 @@
 # Server to deploy to. Override on the command line: just host=user@myserver deploy
 host    := "asclepius"
-# Path on the server where the repo lives
-dir     := "/opt/viviendas"
+# Path on the server where the repo lives (home dir — no sudo needed)
+dir     := "~/viviendas"
 # Git remote
 repo    := "git@github.com:davide-grheco/viviendas.git"
 # Container engine
@@ -16,7 +16,7 @@ default:
 # Push local commits then rebuild and restart the app on the server
 deploy:
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
+    ssh -A {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
 
 # Restart the app container without rebuilding (picks up .env changes instantly)
 restart:
@@ -61,7 +61,7 @@ shell:
 
 # Clone the repo on the server — run once, then copy .env and run `just start`
 setup:
-    ssh {{host}} "git clone {{repo}} {{dir}}"
+    ssh -A {{host}} "git clone {{repo}} {{dir}}"
     @echo ""
     @echo "Repo cloned. Next steps:"
     @echo "  1. Copy your .env:  scp .env {{host}}:{{dir}}/.env"
