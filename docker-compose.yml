@@ -12,7 +12,6 @@ services:
 
   app:
     build: .
-    image: localhost/viviendas_app
     restart: unless-stopped
     depends_on:
       - db

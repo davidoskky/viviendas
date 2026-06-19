@@ -16,7 +16,7 @@ default:
 # Push local commits, pull on server, rebuild image, restart (full update)
 deploy:
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} up --build -d'
 
 # Pull latest code on server and restart without rebuilding (fast, for config/env changes)
 update:
