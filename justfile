@@ -2,6 +2,8 @@
 host := "asclepius"
 # Path on the server where the repo lives
 dir  := "/opt/viviendas"
+# Container engine
+compose := "podman compose"
 
 # List available recipes
 default:
@@ -12,26 +14,26 @@ default:
 # Push local commits then rebuild and restart the app on the server
 deploy:
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && docker compose --profile production build app && docker compose --profile production up -d'
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} --profile production build app && {{compose}} --profile production up -d'
 
 # Restart the app container without rebuilding (picks up .env changes instantly)
 restart:
-    ssh {{host}} 'cd {{dir}} && docker compose --profile production restart app'
+    ssh {{host}} 'cd {{dir}} && {{compose}} --profile production restart app'
 
 # Apply a local SQL migration to the production database
 # Usage: just migrate db/migrations/004_rework_fields.sql
 migrate file:
-    ssh {{host}} "cd {{dir}} && docker compose exec -T db psql -U viviendas -d viviendas" < {{file}}
+    ssh {{host}} "cd {{dir}} && {{compose}} exec -T db psql -U viviendas -d viviendas" < {{file}}
 
 # ── Observe ────────────────────────────────────────────────────────────────────
 
 # Tail the app logs (Ctrl-C to stop)
 logs:
-    ssh {{host}} 'cd {{dir}} && docker compose logs -f --tail=100 app'
+    ssh {{host}} 'cd {{dir}} && {{compose}} logs -f --tail=100 app'
 
 # Show the status of all containers
 status:
-    ssh {{host}} 'cd {{dir}} && docker compose ps'
+    ssh {{host}} 'cd {{dir}} && {{compose}} ps'
 
 # ── Data ───────────────────────────────────────────────────────────────────────
 
@@ -40,12 +42,12 @@ backup:
     #!/usr/bin/env bash
     set -euo pipefail
     file="backup_$(date +%Y%m%d_%H%M%S).sql"
-    ssh {{host}} "cd {{dir}} && docker compose exec -T db pg_dump -U viviendas viviendas" > "$file"
+    ssh {{host}} "cd {{dir}} && {{compose}} exec -T db pg_dump -U viviendas viviendas" > "$file"
     echo "Saved $file ($(du -h "$file" | cut -f1))"
 
 # Open an interactive psql shell on the production database
 psql:
-    ssh -t {{host}} 'cd {{dir}} && docker compose exec db psql -U viviendas -d viviendas'
+    ssh -t {{host}} 'cd {{dir}} && {{compose}} exec db psql -U viviendas -d viviendas'
 
 # ── Access ─────────────────────────────────────────────────────────────────────
 
@@ -66,7 +68,7 @@ setup repo_url:
 
 # Start the full production stack (db + app + caddy) — run after setup
 start:
-    ssh {{host}} 'cd {{dir}} && docker compose --profile production up -d'
+    ssh {{host}} 'cd {{dir}} && {{compose}} --profile production up -d'
     @echo ""
     @echo "Stack started. Check status with: just status"
     @echo "Tail logs with:                   just logs"
