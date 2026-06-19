@@ -67,9 +67,9 @@ setup:
     @echo "  1. Copy your .env:  scp .env {{host}}:{{dir}}/.env"
     @echo "  2. Start the stack: just start"
 
-# Start the full production stack (db + app + caddy) — run after setup
+# Build and start the full production stack — run after setup
 start:
-    ssh {{host}} 'cd {{dir}} && {{compose}} up -d'
+    ssh {{host}} 'cd {{dir}} && {{compose}} build && {{compose}} up -d'
     @echo ""
     @echo "Stack started. Check status with: just status"
     @echo "Tail logs with:                   just logs"

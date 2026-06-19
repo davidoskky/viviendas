@@ -12,6 +12,7 @@ services:
 
   app:
     build: .
+    image: viviendas_app
     restart: unless-stopped
     depends_on:
       - db
