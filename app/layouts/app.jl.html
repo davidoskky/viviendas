@@ -29,7 +29,7 @@
                 </div>
             </nav>
         </header>
-        <main class="$(get(vars(), :page_class, ""))"><% @yield %></main>
+        <main<% if haskey(vars(), :page_class) %> class="$(vars(:page_class))"<% end %>><% @yield %></main>
         <footer>
             <p>$(Main.I18n.t("footer.text"))</p>
         </footer>
