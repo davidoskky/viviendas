@@ -13,12 +13,16 @@ default:
 
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 
-# Push local commits then rebuild and restart the app on the server
+# Push local commits, pull on server, rebuild image, restart (full update)
 deploy:
     git push
     ssh {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
 
-# Restart the app container without rebuilding (picks up .env changes instantly)
+# Pull latest code on server and restart without rebuilding (fast, for config/env changes)
+update:
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} restart app'
+
+# Restart the app container only — no pull, no rebuild (e.g. after editing .env directly)
 restart:
     ssh {{host}} 'cd {{dir}} && {{compose}} restart app'
 
@@ -59,17 +63,10 @@ shell:
 
 # ── First-time setup (run once on a fresh server) ──────────────────────────────
 
-# Clone the repo on the server — run once, then copy .env and run `just start`
+# Clone the repo on the server — run once, then copy .env and run `just deploy`
 setup:
     ssh {{host}} "git clone {{repo}} {{dir}}"
     @echo ""
     @echo "Repo cloned. Next steps:"
     @echo "  1. Copy your .env:  scp .env {{host}}:{{dir}}/.env"
-    @echo "  2. Start the stack: just start"
-
-# Build and start the full production stack — run after setup
-start:
-    ssh {{host}} 'cd {{dir}} && {{compose}} build && {{compose}} up -d'
-    @echo ""
-    @echo "Stack started. Check status with: just status"
-    @echo "Tail logs with:                   just logs"
+    @echo "  2. Deploy:          just deploy"
