@@ -8,7 +8,8 @@ export Report, ReportEvent, public_geojson, validate_submission, set_report_stat
 
 const VALID_STATUSES = ["pending", "approved", "rejected", "needs_review"]
 const VALID_CATEGORIES = ["suspected_tourist_flat", "licensed_tourist_flat",
-    "empty_flat", "empty_building", "other"]
+    "empty_flat", "empty_building", "community_space", "cultural_point", "other"]
+const VALID_SCOPES = ["flat", "building", "place"]
 const VALID_SOURCES = ["neighbour_report", "platform_listing",
     "field_observation", "public_register", "other"]
 
@@ -26,7 +27,11 @@ mutable struct Report <: AbstractModel
     evidence_url::Union{String,Nothing}
     submitter_email::Union{String,Nothing}
     submitter_ip_hash::Union{String,Nothing}
-    confidence::Union{Int,Nothing}
+    report_scope::Union{String,Nothing}
+    floor_unit::Union{String,Nothing}
+    units_affected::Union{Int,Nothing}
+    license_number::Union{String,Nothing}
+    months_vacant::Union{Int,Nothing}
     created_at::DateTime
     updated_at::DateTime
     reviewed_at::Union{DateTime,Nothing}
@@ -46,14 +51,19 @@ mutable struct Report <: AbstractModel
         evidence_url=nothing,
         submitter_email=nothing,
         submitter_ip_hash=nothing,
-        confidence=nothing,
+        report_scope=nothing,
+        floor_unit=nothing,
+        units_affected=nothing,
+        license_number=nothing,
+        months_vacant=nothing,
         created_at=now(),
         updated_at=now(),
         reviewed_at=nothing,
         reviewed_by=nothing,
     ) = new(id, status, category, address, latitude, longitude, osm_building_id,
         public_description, internal_notes, source_type, evidence_url,
-        submitter_email, submitter_ip_hash, confidence,
+        submitter_email, submitter_ip_hash,
+        report_scope, floor_unit, units_affected, license_number, months_vacant,
         created_at, updated_at, reviewed_at, reviewed_by)
 end
 
@@ -135,11 +145,15 @@ function public_geojson(reports::Vector{Report})::Dict
             ),
             "properties" => Dict(
                 "id" => string(r.id),
+                "scope" => something(r.report_scope, ""),
                 "category" => r.category,
                 "label" => category_label(r.category),
                 "address" => something(r.address, ""),
+                "floor_unit" => something(r.floor_unit, ""),
+                "units_affected" => r.units_affected,
+                "license_number" => something(r.license_number, ""),
+                "months_vacant" => r.months_vacant,
                 "description" => something(r.public_description, ""),
-                "confidence" => r.confidence,
                 "reviewed_at" => isnothing(r.reviewed_at) ? nothing : string(r.reviewed_at),
             ),
         )

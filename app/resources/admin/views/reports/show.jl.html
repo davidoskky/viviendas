@@ -9,18 +9,26 @@
     <dl>
       <dt>$(Main.I18n.t("admin.detail.status"))</dt>
       <dd><span class="badge badge-$(vars(:report).status)">$(vars(:report).status)</span></dd>
+      <dt>$(Main.I18n.t("admin.detail.scope"))</dt>
+      <dd>$(isnothing(vars(:report).report_scope) ? "—" : Main.ViewHelpers.h(Main.I18n.t("scope." * vars(:report).report_scope)))</dd>
       <dt>$(Main.I18n.t("admin.detail.category"))</dt>
       <dd>$(Main.ViewHelpers.h(Main.I18n.t("category." * vars(:report).category)))</dd>
       <dt>$(Main.I18n.t("admin.detail.address"))</dt>
       <dd>$(isnothing(vars(:report).address) ? "—" : Main.ViewHelpers.h(vars(:report).address))</dd>
+      <dt>$(Main.I18n.t("admin.detail.floor_unit"))</dt>
+      <dd>$(isnothing(vars(:report).floor_unit) ? "—" : Main.ViewHelpers.h(vars(:report).floor_unit))</dd>
+      <dt>$(Main.I18n.t("admin.detail.units_affected"))</dt>
+      <dd>$(isnothing(vars(:report).units_affected) ? "—" : string(vars(:report).units_affected))</dd>
+      <dt>$(Main.I18n.t("admin.detail.license_number"))</dt>
+      <dd>$(isnothing(vars(:report).license_number) ? "—" : Main.ViewHelpers.h(vars(:report).license_number))</dd>
+      <dt>$(Main.I18n.t("admin.detail.months_vacant"))</dt>
+      <dd>$(isnothing(vars(:report).months_vacant) ? "—" : string(vars(:report).months_vacant))</dd>
       <dt>$(Main.I18n.t("admin.detail.coords"))</dt>
       <dd>
         <% if !isnothing(vars(:report).latitude) && !isnothing(vars(:report).longitude) %>
         $(vars(:report).latitude), $(vars(:report).longitude)
         <% else %>—<% end %>
       </dd>
-      <dt>$(Main.I18n.t("admin.detail.confidence"))</dt>
-      <dd>$(isnothing(vars(:report).confidence) ? "—" : "$(vars(:report).confidence)%")</dd>
       <dt>$(Main.I18n.t("admin.detail.source"))</dt>
       <dd>$(isnothing(vars(:report).source_type) ? "—" : Main.ViewHelpers.h(Main.I18n.t("source." * vars(:report).source_type)))</dd>
       <dt>$(Main.I18n.t("admin.detail.evidence_url"))</dt>
@@ -83,9 +91,17 @@
     <form method="POST" action="/admin/reports/$(vars(:report).id)/update" class="inline-form">
       <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
 
+      <label for="report_scope">$(Main.I18n.t("admin.detail.scope"))</label>
+      <select name="report_scope" id="report_scope">
+        <% join(map([("flat","scope.flat"),("building","scope.building"),("place","scope.place")]) do (v,k)
+          sel = (!isnothing(vars(:report).report_scope) && vars(:report).report_scope == v) ? " selected" : ""
+          """<option value="$v"$sel>$(Main.ViewHelpers.h(Main.I18n.t(k)))</option>"""
+        end, "\n") %>
+      </select>
+
       <label for="category">$(Main.I18n.t("admin.detail.category"))</label>
       <select name="category" id="category">
-        <% join(map(["suspected_tourist_flat","licensed_tourist_flat","empty_flat","empty_building","other"]) do c
+        <% join(map(["suspected_tourist_flat","licensed_tourist_flat","empty_flat","empty_building","community_space","cultural_point","other"]) do c
           sel = vars(:report).category == c ? " selected" : ""
           """<option value="$c"$sel>$(Main.ViewHelpers.h(Main.I18n.t("category." * c)))</option>"""
         end, "\n") %>
@@ -94,6 +110,22 @@
       <label for="address">$(Main.I18n.t("admin.detail.address"))</label>
       <input type="text" name="address" id="address"
              value="$(Main.ViewHelpers.h(vars(:report).address))" />
+
+      <label for="floor_unit">$(Main.I18n.t("admin.detail.floor_unit"))</label>
+      <input type="text" name="floor_unit" id="floor_unit"
+             value="$(Main.ViewHelpers.h(vars(:report).floor_unit))" />
+
+      <label for="units_affected">$(Main.I18n.t("admin.detail.units_affected"))</label>
+      <input type="number" name="units_affected" id="units_affected" min="1"
+             value='$(isnothing(vars(:report).units_affected) ? "" : string(vars(:report).units_affected))' />
+
+      <label for="license_number">$(Main.I18n.t("admin.detail.license_number"))</label>
+      <input type="text" name="license_number" id="license_number"
+             value="$(Main.ViewHelpers.h(vars(:report).license_number))" />
+
+      <label for="months_vacant">$(Main.I18n.t("admin.detail.months_vacant"))</label>
+      <input type="number" name="months_vacant" id="months_vacant" min="1"
+             value='$(isnothing(vars(:report).months_vacant) ? "" : string(vars(:report).months_vacant))' />
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem">
         <div>
@@ -117,10 +149,6 @@
       <label for="evidence_url">$(Main.I18n.t("admin.detail.evidence_url"))</label>
       <input type="url" name="evidence_url" id="evidence_url"
              value="$(Main.ViewHelpers.h(vars(:report).evidence_url))" />
-
-      <label for="confidence">$(Main.I18n.t("admin.detail.confidence_range"))</label>
-      <input type="number" name="confidence" id="confidence" min="0" max="100"
-             value='$(isnothing(vars(:report).confidence) ? "" : string(vars(:report).confidence))' />
 
       <label for="note">$(Main.I18n.t("admin.detail.note"))</label>
       <input type="text" name="note" id="note" placeholder='$(Main.I18n.t("admin.detail.note_optional"))' />

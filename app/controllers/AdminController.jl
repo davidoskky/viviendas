@@ -187,7 +187,10 @@ function update_report()
 
     for (field, key) in [
         (:category,           :category),
+        (:report_scope,       :report_scope),
         (:address,            :address),
+        (:floor_unit,         :floor_unit),
+        (:license_number,     :license_number),
         (:public_description, :public_description),
         (:internal_notes,     :internal_notes),
     ]
@@ -201,9 +204,10 @@ function update_report()
         report.evidence_url = isempty(u) ? nothing : u
     end
 
-    lat_str  = postpayload(:latitude,   "")
-    lon_str  = postpayload(:longitude,  "")
-    conf_str = postpayload(:confidence, "")
+    lat_str  = postpayload(:latitude,       "")
+    lon_str  = postpayload(:longitude,      "")
+    ua_str   = postpayload(:units_affected, "")
+    mv_str   = postpayload(:months_vacant,  "")
     if !isempty(lat_str)
         lat = tryparse(Float64, lat_str)
         isnothing(lat) || (report.latitude = lat)
@@ -212,9 +216,13 @@ function update_report()
         lon = tryparse(Float64, lon_str)
         isnothing(lon) || (report.longitude = lon)
     end
-    if !isempty(conf_str)
-        conf = tryparse(Int, conf_str)
-        isnothing(conf) || (report.confidence = conf)
+    if !isempty(ua_str)
+        ua = tryparse(Int, ua_str)
+        isnothing(ua) || (report.units_affected = ua)
+    end
+    if !isempty(mv_str)
+        mv = tryparse(Int, mv_str)
+        isnothing(mv) || (report.months_vacant = mv)
     end
 
     uid = str_or_nothing(GenieAuthentication.get_authentication())

@@ -2,19 +2,32 @@
 
 <% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
 
-<form method="POST" action="/submit">
+<form method="POST" action="/submit" id="submit-form">
     <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+
+    <fieldset>
+        <legend>$(Main.I18n.t("submit.legend.scope"))</legend>
+        <label for="report_scope">$(Main.I18n.t("submit.label.scope"))</label>
+        <select name="report_scope" id="report_scope" required onchange="updateScope(this.value)">
+            <option value="">$(Main.I18n.t("submit.option.select"))</option>
+            <option value="flat">$(Main.I18n.t("submit.scope.flat"))</option>
+            <option value="building">$(Main.I18n.t("submit.scope.building"))</option>
+            <option value="place">$(Main.I18n.t("submit.scope.place"))</option>
+        </select>
+    </fieldset>
 
     <fieldset>
         <legend>$(Main.I18n.t("submit.legend.category"))</legend>
         <label for="category">$(Main.I18n.t("submit.label.category"))</label>
         <select name="category" id="category" required>
             <option value="">$(Main.I18n.t("submit.option.select"))</option>
-            <option value="suspected_tourist_flat">$(Main.I18n.t("category.suspected_tourist_flat"))</option>
-            <option value="licensed_tourist_flat">$(Main.I18n.t("category.licensed_tourist_flat"))</option>
-            <option value="empty_flat">$(Main.I18n.t("category.empty_flat"))</option>
-            <option value="empty_building">$(Main.I18n.t("category.empty_building"))</option>
-            <option value="other">$(Main.I18n.t("category.other"))</option>
+            <option value="suspected_tourist_flat" data-scopes="flat building">$(Main.I18n.t("category.suspected_tourist_flat"))</option>
+            <option value="licensed_tourist_flat"  data-scopes="flat building">$(Main.I18n.t("category.licensed_tourist_flat"))</option>
+            <option value="empty_flat"             data-scopes="flat">$(Main.I18n.t("category.empty_flat"))</option>
+            <option value="empty_building"         data-scopes="building">$(Main.I18n.t("category.empty_building"))</option>
+            <option value="community_space"        data-scopes="place">$(Main.I18n.t("category.community_space"))</option>
+            <option value="cultural_point"         data-scopes="place">$(Main.I18n.t("category.cultural_point"))</option>
+            <option value="other"                  data-scopes="flat building place">$(Main.I18n.t("category.other"))</option>
         </select>
     </fieldset>
 
@@ -45,6 +58,27 @@
         <p id="outside_warning" class="warning" style="display:none">
             $(Main.I18n.t("submit.outside_warning"))
         </p>
+
+        <div id="field-floor-unit" style="display:none">
+            <label for="floor_unit">$(Main.I18n.t("submit.label.floor_unit"))</label>
+            <input
+                type="text"
+                name="floor_unit"
+                id="floor_unit"
+                placeholder='$(Main.I18n.t("submit.placeholder.floor_unit"))'
+            />
+        </div>
+
+        <div id="field-units-affected" style="display:none">
+            <label for="units_affected">$(Main.I18n.t("submit.label.units_affected"))</label>
+            <input
+                type="number"
+                name="units_affected"
+                id="units_affected"
+                min="1"
+                placeholder='$(Main.I18n.t("submit.placeholder.units_affected"))'
+            />
+        </div>
     </fieldset>
 
     <fieldset>
@@ -56,6 +90,28 @@
             rows="4"
             placeholder='$(Main.I18n.t("submit.placeholder.description"))'
         ></textarea>
+
+        <div id="field-license-number" style="display:none">
+            <label for="license_number">$(Main.I18n.t("submit.label.license_number"))</label>
+            <input
+                type="text"
+                name="license_number"
+                id="license_number"
+                placeholder='$(Main.I18n.t("submit.placeholder.license_number"))'
+            />
+        </div>
+
+        <div id="field-months-vacant" style="display:none">
+            <label for="months_vacant">$(Main.I18n.t("submit.label.months_vacant"))</label>
+            <input
+                type="number"
+                name="months_vacant"
+                id="months_vacant"
+                min="1"
+                placeholder='$(Main.I18n.t("submit.placeholder.months_vacant"))'
+            />
+        </div>
+
         <label for="source_type">$(Main.I18n.t("submit.label.source"))</label>
         <select name="source_type" id="source_type">
             <option value="">$(Main.I18n.t("submit.option.optional"))</option>
@@ -95,3 +151,28 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/map_picker.js"></script>
+<script>
+function updateScope(scope) {
+  var catSelect = document.getElementById('category');
+  var opts = catSelect.querySelectorAll('option[data-scopes]');
+  opts.forEach(function(opt) {
+    var scopes = opt.getAttribute('data-scopes').split(' ');
+    opt.hidden = scope !== '' && !scopes.includes(scope);
+    if (opt.hidden && opt.selected) { opt.selected = false; catSelect.value = ''; }
+  });
+
+  function show(id, visible) {
+    document.getElementById(id).style.display = visible ? '' : 'none';
+  }
+  show('field-floor-unit',    scope === 'flat');
+  show('field-units-affected', scope === 'building');
+  show('field-license-number', scope === 'flat' || scope === 'building');
+  show('field-months-vacant',  scope === 'flat' || scope === 'building');
+}
+
+// Restore state on page reload (e.g. after validation error)
+(function() {
+  var sel = document.getElementById('report_scope');
+  if (sel && sel.value) updateScope(sel.value);
+})();
+</script>

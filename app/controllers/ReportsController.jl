@@ -50,20 +50,26 @@ function submit_report()
 
   osm_id_str = postpayload(:osm_building_id, "")
   source     = postpayload(:source_type, "")
+  scope      = postpayload(:report_scope, "")
 
   report = Report(
     category           = category,
-    address            = postpayload(:address, nothing)        |> strip_or_nothing,
+    address            = postpayload(:address, nothing)          |> strip_or_nothing,
     latitude           = lat,
     longitude          = lon,
     osm_building_id    = isempty(osm_id_str) ? nothing : tryparse(Int64, osm_id_str),
-    public_description = postpayload(:description, nothing)    |> strip_or_nothing,
+    public_description = postpayload(:description, nothing)      |> strip_or_nothing,
     source_type        = source in ReportModel.VALID_SOURCES ? source : nothing,
     evidence_url       = let u = Main.ViewHelpers.safe_url(postpayload(:evidence_url, nothing))
       isempty(u) ? nothing : u
     end,
-    submitter_email    = postpayload(:submitter_email, nothing) |> strip_or_nothing,
+    submitter_email    = postpayload(:submitter_email, nothing)  |> strip_or_nothing,
     submitter_ip_hash  = ip_hash,
+    report_scope       = scope in ReportModel.VALID_SCOPES ? scope : nothing,
+    floor_unit         = postpayload(:floor_unit, nothing)       |> strip_or_nothing,
+    units_affected     = tryparse(Int, postpayload(:units_affected, "")),
+    license_number     = postpayload(:license_number, nothing)   |> strip_or_nothing,
+    months_vacant      = tryparse(Int, postpayload(:months_vacant, "")),
   )
 
   try
