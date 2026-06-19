@@ -16,7 +16,7 @@ default:
 # Push local commits then rebuild and restart the app on the server
 deploy:
     git push
-    ssh -A {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} build app && {{compose}} up -d'
 
 # Restart the app container without rebuilding (picks up .env changes instantly)
 restart:
@@ -61,7 +61,7 @@ shell:
 
 # Clone the repo on the server — run once, then copy .env and run `just start`
 setup:
-    ssh -A {{host}} "git clone {{repo}} {{dir}}"
+    ssh {{host}} "git clone {{repo}} {{dir}}"
     @echo ""
     @echo "Repo cloned. Next steps:"
     @echo "  1. Copy your .env:  scp .env {{host}}:{{dir}}/.env"
