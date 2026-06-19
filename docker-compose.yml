@@ -12,7 +12,7 @@ services:
 
   app:
     build: .
-    image: viviendas_app
+    image: localhost/viviendas_app
     restart: unless-stopped
     depends_on:
       - db
