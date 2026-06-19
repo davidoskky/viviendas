@@ -530,10 +530,14 @@ td a { font-size: 0.85rem; font-weight: 500; }
 
 /* ── Public map ─────────────────────────────────────────────── */
 
-/* Wider layout for the map page */
+/* Full-bleed map page: overrides the narrow `main` defaults */
 .page-map {
-  max-width: 1280px;
-  margin-top: 1.25rem;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .map-page-header {
@@ -541,24 +545,25 @@ td a { font-size: 0.85rem; font-weight: 500; }
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.9rem;
+  padding: 0.9rem 1.5rem 0;
+  box-sizing: border-box;
 }
 
 .map-title {
-  font-size: 1.2rem;
-  margin: 0 0 0.2rem;
+  font-size: 1.25rem;
+  margin: 0 0 0.15rem;
 }
 
 .map-intro {
   color: var(--text-muted);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   margin: 0;
   line-height: 1.5;
 }
 
 .map-cta-btn {
   flex-shrink: 0;
-  padding: 0.55rem 1.2rem;
+  padding: 0.55rem 1.25rem;
   background: var(--brand);
   color: #fff !important;
   border-radius: var(--radius-sm);
@@ -574,20 +579,15 @@ td a { font-size: 0.85rem; font-weight: 500; }
   box-shadow: var(--shadow);
 }
 
-.public-map {
-  height: max(65vh, 450px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 0.5rem;
-  box-shadow: var(--shadow-sm);
-}
-
 .map-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   align-items: center;
-  margin-bottom: 0.75rem;
+  padding: 0.65rem 1.5rem;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .map-filter-btn {
@@ -597,7 +597,7 @@ td a { font-size: 0.85rem; font-weight: 500; }
   background: transparent;
   color: #333;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 500;
   font-family: inherit;
   margin-top: 0;
@@ -615,11 +615,23 @@ td a { font-size: 0.85rem; font-weight: 500; }
   font-size: 0.82rem;
   color: var(--text-subtle);
   font-weight: 500;
+  white-space: nowrap;
 }
 
-@media (max-width: 600px) {
-  .map-page-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+/* Map fills all remaining viewport height */
+.public-map {
+  flex: 1;
+  min-height: 500px;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .map-page-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-bottom: 0.25rem; }
   .map-cta-btn { align-self: stretch; text-align: center; }
+  .map-filters { gap: 0.3rem; padding: 0.5rem 0.75rem; }
 }
 
 /* ── Submit map picker ──────────────────────────────────────── */
