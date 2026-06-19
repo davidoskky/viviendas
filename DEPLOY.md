@@ -1,0 +1,89 @@
+# Deployment Guide
+
+## Prerequisites
+
+- A Linux server with Docker and Docker Compose v2 installed
+- A domain name with an A record pointing to the server's public IP
+- Ports 80 and 443 open in the server firewall
+
+## First deployment
+
+### 1. Clone the repo
+
+```sh
+git clone <repo-url> viviendas
+cd viviendas
+```
+
+### 2. Configure environment
+
+```sh
+cp .env.example .env
+```
+
+Edit `.env` and fill in every value:
+
+| Variable | Description |
+|---|---|
+| `DB_PASSWORD` | Password for the PostgreSQL user — choose something strong |
+| `SECRET_KEY` | Session/CSRF secret — generate with `openssl rand -hex 32` |
+| `ADMIN_EMAIL` | Email of the first admin account (created on first boot) |
+| `ADMIN_INITIAL_PASSWORD` | Password for that first admin (change it after first login) |
+| `APP_DOMAIN` | The domain name, e.g. `viviendas.example.com` — no `https://` |
+
+The `DATABASE_URL` line in `.env.example` is for local development only; remove it or leave it commented in production.
+
+### 3. Start the stack
+
+```sh
+docker compose --profile production up -d
+```
+
+This starts three containers: `db` (PostgreSQL + PostGIS), `app` (Genie.jl), and `caddy` (reverse proxy + TLS).
+
+On first boot the database schema is applied automatically from `db/init/`. Caddy requests a Let's Encrypt certificate for `APP_DOMAIN` — this requires the domain to resolve to the server before you run the command.
+
+### 4. Verify
+
+```sh
+# App is running
+docker compose ps
+
+# TLS is working
+curl -I https://your-domain.com/map
+
+# Admin seed was applied (look for "Admin user ready" in logs)
+docker compose logs app | grep -i admin
+```
+
+Open `https://your-domain.com/admin/login` and log in with `ADMIN_EMAIL` / `ADMIN_INITIAL_PASSWORD`. Change the password immediately via **Mi perfil / O meu perfil** in the nav.
+
+## Creating staff accounts
+
+Log in as admin, go to **Admin → Utentes → Novo utente**. Staff members can change their own password at any time from the nav menu.
+
+## Updates
+
+```sh
+git pull
+docker compose --profile production build app
+docker compose --profile production up -d app
+```
+
+The database schema is managed via migration scripts in `db/init/` and `db/migrations/`. If a migration needs to be applied manually:
+
+```sh
+docker compose exec db psql -U viviendas -d viviendas -f /path/to/migration.sql
+```
+
+## Backups
+
+```sh
+docker compose exec db pg_dump -U viviendas viviendas > backup_$(date +%Y%m%d).sql
+```
+
+## Troubleshooting
+
+- **Caddy can't get a certificate**: Make sure the domain's DNS A record points to this server and ports 80/443 are open.
+- **App fails to start**: Check `docker compose logs app` — most likely a missing or wrong `.env` variable.
+- **Database not initialised**: The init scripts in `db/init/` only run on the very first `docker compose up` when the `db_data` volume is empty. To re-initialise: `docker compose down -v` (destroys all data) then `docker compose --profile production up -d`.

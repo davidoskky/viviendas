@@ -358,6 +358,15 @@ button[type="submit"]:hover,
   font-size: 0.92rem;
   list-style-position: outside;
 }
+.success-msg {
+  color: #1e5c2e;
+  padding: 0.75rem 1rem;
+  background: #d4edda;
+  border: 1px solid #b2dfcc;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1.25rem;
+  font-size: 0.92rem;
+}
 .empty {
   color: var(--text-subtle);
   font-style: italic;

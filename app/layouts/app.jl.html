@@ -16,6 +16,7 @@
                     <a href="/map">$(Main.I18n.t("nav.map"))</a>
                     <% if Main.GenieAuthentication.is_authenticated() %>
                     <a href="/admin/reports" class="nav-admin">$(Main.I18n.t("nav.admin"))</a>
+                    <a href="/admin/profile">$(Main.I18n.t("nav.profile"))</a>
                     <form method="POST" action="/admin/logout" class="nav-logout-form">
                         <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
                         <button type="submit" class="nav-logout">$(Main.I18n.t("nav.logout"))</button>

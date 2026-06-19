@@ -35,6 +35,9 @@ route("/admin/reports/:id/reject",          AdminController.reject,       method
 route("/admin/reports/:id/needs-review",    AdminController.needs_review, method = POST)
 route("/admin/reports/:id/update",          AdminController.update_report, method = POST)
 
+route("/admin/profile",          AdminController.profile_form)
+route("/admin/profile/password", AdminController.change_password, method = POST)
+
 route("/admin/users",          AdminController.users_index)
 route("/admin/users/new",      AdminController.new_user_form)
 route("/admin/users",          AdminController.create_user,  method = POST)

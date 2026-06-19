@@ -17,7 +17,8 @@ using ReportModel
 
 export login_form, login, logout,
        reports, report_detail, approve, reject, needs_review, update_report,
-       users_index, new_user_form, create_user, delete_user
+       users_index, new_user_form, create_user, delete_user,
+       profile_form, change_password
 
 # ── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -232,6 +233,45 @@ function update_report()
         return render_detail(report; error = Main.I18n.t("admin.detail.err_update"))
     end
     redirect("/admin/reports/$(id)")
+end
+
+# ── Profile / password change (any staff) ────────────────────────────────────
+
+function profile_form()
+    r = require_staff(); isnothing(r) || return r
+    html(:admin, "profile/index")
+end
+
+function change_password()
+    r = require_staff(); isnothing(r) || return r
+    r = check_csrf();    isnothing(r) || return r
+
+    u = current_user()
+    isnothing(u) && return redirect("/admin/login")
+
+    current_pw = postpayload(:current_password, "")
+    new_pw     = postpayload(:new_password, "")
+    confirm_pw = postpayload(:confirm_password, "")
+
+    errors = String[]
+    !UserModel.verify_password(current_pw, u.password_hash) &&
+        push!(errors, Main.I18n.t("admin.profile.err_current_wrong"))
+    length(new_pw) < 8 &&
+        push!(errors, Main.I18n.t("admin.profile.err_too_short"))
+    new_pw != confirm_pw &&
+        push!(errors, Main.I18n.t("admin.profile.err_mismatch"))
+
+    !isempty(errors) && return html(:admin, "profile/index"; errors)
+
+    u.password_hash = UserModel.hash_password(new_pw)
+    try
+        SearchLight.save!(u)
+    catch ex
+        @error "Failed to update password" user_id=u.id exception=(ex, catch_backtrace())
+        return html(:admin, "profile/index"; errors = [Main.I18n.t("admin.profile.err_save")])
+    end
+
+    html(:admin, "profile/index"; success = Main.I18n.t("admin.profile.success"))
 end
 
 # ── User management (admin only) ──────────────────────────────────────────────

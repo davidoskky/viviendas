@@ -1,0 +1,24 @@
+<h1>$(Main.I18n.t("admin.profile.title"))</h1>
+
+<% (haskey(vars(), :success)) ? "<p class='success-msg'>" * Main.ViewHelpers.h(vars(:success)) * "</p>" : "" %>
+
+<% (haskey(vars(), :errors) && !isempty(vars(:errors))) ? "<ul class='errors'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
+
+<form method="POST" action="/admin/profile/password" style="max-width:480px">
+  <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+
+  <fieldset>
+    <legend>$(Main.I18n.t("admin.profile.legend"))</legend>
+
+    <label for="current_password">$(Main.I18n.t("admin.profile.current_password"))</label>
+    <input type="password" name="current_password" id="current_password" required autocomplete="current-password" />
+
+    <label for="new_password">$(Main.I18n.t("admin.profile.new_password"))</label>
+    <input type="password" name="new_password" id="new_password" required autocomplete="new-password" />
+
+    <label for="confirm_password">$(Main.I18n.t("admin.profile.confirm_password"))</label>
+    <input type="password" name="confirm_password" id="confirm_password" required autocomplete="new-password" />
+  </fieldset>
+
+  <button type="submit">$(Main.I18n.t("admin.profile.btn"))</button>
+</form>

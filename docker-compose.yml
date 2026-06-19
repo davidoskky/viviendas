@@ -22,15 +22,35 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD}
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+      APP_BASE_URL: https://${APP_DOMAIN}
       JULIA_ENV: production
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     volumes:
       - sessions_data:/app/sessions
+    profiles:
+      - production
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
     profiles:
       - production
 
 volumes:
   db_data:
   sessions_data:
+  caddy_data:
+  caddy_config:

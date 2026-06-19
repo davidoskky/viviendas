@@ -134,6 +134,20 @@ Dict{String,Dict{String,String}}(
         "admin.detail.err_status"      => "Non se puido gardar o cambio de estado.",
         "admin.detail.err_update"      => "Non se puideron gardar os cambios.",
 
+        # ── Profile / password change ──────────────────────────────────
+        "nav.profile"                      => "O meu perfil",
+        "admin.profile.title"              => "O meu perfil",
+        "admin.profile.legend"             => "Cambiar contrasinal",
+        "admin.profile.current_password"   => "Contrasinal actual",
+        "admin.profile.new_password"       => "Novo contrasinal",
+        "admin.profile.confirm_password"   => "Confirmar novo contrasinal",
+        "admin.profile.btn"                => "Actualizar contrasinal",
+        "admin.profile.success"            => "Contrasinal actualizado correctamente.",
+        "admin.profile.err_current_wrong"  => "O contrasinal actual é incorrecto.",
+        "admin.profile.err_too_short"      => "O novo contrasinal debe ter polo menos 8 caracteres.",
+        "admin.profile.err_mismatch"       => "Os contrasinais novos non coinciden.",
+        "admin.profile.err_save"           => "Non se puido gardar o contrasinal.",
+
         # ── Role labels ────────────────────────────────────────────────
         "role.admin"  => "Administrador/a",
         "role.member" => "Membro",
@@ -292,6 +306,20 @@ Dict{String,Dict{String,String}}(
         "admin.detail.h.note"          => "Nota",
         "admin.detail.err_status"      => "No se pudo guardar el cambio de estado.",
         "admin.detail.err_update"      => "No se pudieron guardar los cambios.",
+
+        # ── Profile / password change ──────────────────────────────────
+        "nav.profile"                      => "Mi perfil",
+        "admin.profile.title"              => "Mi perfil",
+        "admin.profile.legend"             => "Cambiar contraseña",
+        "admin.profile.current_password"   => "Contraseña actual",
+        "admin.profile.new_password"       => "Nueva contraseña",
+        "admin.profile.confirm_password"   => "Confirmar nueva contraseña",
+        "admin.profile.btn"                => "Actualizar contraseña",
+        "admin.profile.success"            => "Contraseña actualizada correctamente.",
+        "admin.profile.err_current_wrong"  => "La contraseña actual es incorrecta.",
+        "admin.profile.err_too_short"      => "La nueva contraseña debe tener al menos 8 caracteres.",
+        "admin.profile.err_mismatch"       => "Las contraseñas nuevas no coinciden.",
+        "admin.profile.err_save"           => "No se pudo guardar la contraseña.",
 
         # ── Role labels ────────────────────────────────────────────────
         "role.admin"  => "Administrador/a",
