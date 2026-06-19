@@ -24,9 +24,6 @@ window.addEventListener("load", function () {
   const mapEl = document.getElementById("public-map");
   if (!mapEl) return;
 
-  // Set an explicit pixel height so Leaflet can measure the container correctly.
-  mapEl.style.height = Math.max(Math.round(window.innerHeight * 0.72), 400) + "px";
-
   const map = L.map("public-map").setView(CENTER, ZOOM);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

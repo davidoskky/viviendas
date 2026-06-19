@@ -11,7 +11,7 @@ using ReportModel
 export index, public_geojson
 
 function index()
-    html(:map, :index)
+    html(:map, :index, page_class = "page-map")
 end
 
 function public_geojson()

@@ -1,8 +1,10 @@
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<h1>$(Main.I18n.t("map.title"))</h1>
-<p class="map-intro">$(Main.I18n.t("map.intro"))</p>
+<div class="map-page-header">
+  <div>
+    <h1 class="map-title">$(Main.I18n.t("map.title"))</h1>
+    <p class="map-intro">$(Main.I18n.t("map.intro"))</p>
+  </div>
+  <a href="/submit" class="map-cta-btn">$(Main.I18n.t("map.submit"))</a>
+</div>
 
 <div class="map-filters">
   <button class="map-filter-btn active" data-category="suspected_tourist_flat" style="--cat-color:#e74c3c">$(Main.I18n.t("category.suspected_tourist_flat"))</button>
@@ -15,8 +17,7 @@
   <span id="map-count" class="map-count"></span>
 </div>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <div id="public-map" class="public-map"></div>
-
-<p class="map-cta"><a href="/submit">$(Main.I18n.t("map.submit"))</a></p>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/public_map.js"></script>
