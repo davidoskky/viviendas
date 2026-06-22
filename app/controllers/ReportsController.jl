@@ -26,12 +26,14 @@ function submit_report()
     Main.RateLimiter.check_rate_limit(ip_hash) ||
         return html(:submit, :index; errors = [Main.I18n.t("error.rate_limit")])
 
+    scope = postpayload(:report_scope, "")
     category = postpayload(:category, "")
     lat_str = postpayload(:latitude, "")
     lon_str = postpayload(:longitude, "")
     consent = postpayload(:consent_checkbox, "")
 
     errors = String[]
+    scope in ReportModel.VALID_SCOPES || push!(errors, Main.I18n.t("error.scope_invalid"))
     category in ReportModel.VALID_CATEGORIES || push!(errors, Main.I18n.t("error.category_invalid"))
     (isempty(lat_str) || isempty(lon_str)) && push!(errors, Main.I18n.t("error.location_missing"))
     isempty(consent) && push!(errors, Main.I18n.t("error.consent_required"))
@@ -47,7 +49,6 @@ function submit_report()
 
     osm_id_str = postpayload(:osm_building_id, "")
     source = postpayload(:source_type, "")
-    scope = postpayload(:report_scope, "")
 
     report = Report(
         category = category,

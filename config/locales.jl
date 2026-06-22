@@ -51,6 +51,9 @@ Dict{String,Dict{String,String}}(
         "submit.label.address_search" => "Buscar enderezo",
         "submit.placeholder.address_search" => "Ex: Rúa do Franco 10, Santiago",
         "submit.btn.search" => "Buscar",
+        "submit.search.searching" => "Buscando…",
+        "submit.search.not_found" => "Non se atopou o enderezo.",
+        "submit.search.error" => "Erro na busca. Inténtao de novo.",
         "submit.label.address" => "Enderezo",
         "submit.placeholder.address" => "Rúa, número",
         "submit.label.floor_unit" => "Piso / unidade (opcional)",
@@ -76,6 +79,7 @@ Dict{String,Dict{String,String}}(
 
         # ── Submit errors ──────────────────────────────────────────────
         "error.category_invalid" => "Categoría non válida.",
+        "error.scope_invalid" => "Indica o tipo de sinalación.",
         "error.location_missing" => "Indica a localización no mapa.",
         "error.consent_required" => "Debes aceptar a declaración de boa fe.",
         "error.coords_invalid" => "Coordenadas non válidas.",
@@ -247,6 +251,9 @@ Dict{String,Dict{String,String}}(
         "submit.label.address_search" => "Buscar dirección",
         "submit.placeholder.address_search" => "Ej: Rúa do Franco 10, Santiago",
         "submit.btn.search" => "Buscar",
+        "submit.search.searching" => "Buscando…",
+        "submit.search.not_found" => "No se encontró la dirección.",
+        "submit.search.error" => "Error en la búsqueda. Inténtalo de nuevo.",
         "submit.label.address" => "Dirección",
         "submit.placeholder.address" => "Calle, número",
         "submit.label.floor_unit" => "Piso / unidad (opcional)",
@@ -272,6 +279,7 @@ Dict{String,Dict{String,String}}(
 
         # ── Submit errors ──────────────────────────────────────────────
         "error.category_invalid" => "Categoría no válida.",
+        "error.scope_invalid" => "Indica el tipo de señalización.",
         "error.location_missing" => "Indica la ubicación en el mapa.",
         "error.consent_required" => "Debes aceptar la declaración de buena fe.",
         "error.coords_invalid" => "Coordenadas no válidas.",

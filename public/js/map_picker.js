@@ -122,6 +122,20 @@
 
   const searchInput = document.getElementById("address_search");
   const searchBtn = document.getElementById("btn_search");
+  const searchStatus = document.getElementById("search_status");
+
+  // Localized messages are rendered as hidden spans by the view (this file is
+  // static and can't call the server-side i18n).
+  function statusMsg(id) {
+    const el = document.getElementById(id);
+    return el ? el.textContent.trim() : "";
+  }
+
+  function setStatus(text, isError) {
+    if (!searchStatus) return;
+    searchStatus.textContent = text;
+    searchStatus.classList.toggle("is-error", !!isError);
+  }
 
   function doSearch() {
     const q = searchInput.value.trim();
@@ -133,11 +147,14 @@
       `&viewbox=${COMARCA_BOUNDS[0][1]},${COMARCA_BOUNDS[1][0]},${COMARCA_BOUNDS[1][1]},${COMARCA_BOUNDS[0][0]}` +
       `&bounded=0&q=${encodeURIComponent(q)}`;
 
+    setStatus(statusMsg("msg_searching"), false);
+    searchBtn.disabled = true;
+
     fetch(url, { headers: { "Accept-Language": "gl,es" } })
       .then((r) => r.json())
       .then((results) => {
         if (!results.length) {
-          alert("Non se atopou o enderezo / No se encontró la dirección.");
+          setStatus(statusMsg("msg_notfound"), true);
           return;
         }
         const r = results[0];
@@ -147,8 +164,12 @@
         placePin(lat, lng, null);
         if (!addrInput.value)
           addrInput.value = r.display_name.split(",").slice(0, 3).join(",");
+        setStatus("", false);
       })
-      .catch(() => alert("Erro na busca / Error en la búsqueda."));
+      .catch(() => setStatus(statusMsg("msg_error"), true))
+      .finally(() => {
+        searchBtn.disabled = false;
+      });
   }
 
   searchBtn.addEventListener("click", doSearch);

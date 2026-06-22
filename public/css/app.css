@@ -286,6 +286,16 @@ input[type="checkbox"] {
 
 textarea { resize: vertical; min-height: 90px; }
 
+/* Consent: align the checkbox with the first line of the wrapping label text */
+.consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.consent-label input[type="checkbox"] { margin: 0.15rem 0 0; flex-shrink: 0; }
+
 /* Buttons */
 button[type="submit"],
 .btn-approve,
@@ -632,6 +642,9 @@ td a { font-size: 0.85rem; font-weight: 500; }
   .map-page-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-bottom: 0.25rem; }
   .map-cta-btn { align-self: stretch; text-align: center; }
   .map-filters { gap: 0.3rem; padding: 0.5rem 0.75rem; }
+  /* Stack the address search so the input and button each get full width */
+  .address-search-row { flex-direction: column; }
+  .address-search-row button { width: 100%; }
 }
 
 /* ── Submit map picker ──────────────────────────────────────── */
@@ -656,9 +669,19 @@ td a { font-size: 0.85rem; font-weight: 500; }
   transition: background var(--ease);
 }
 .address-search-row button:hover { background: var(--brand-dark); }
+.address-search-row button:disabled { opacity: 0.6; cursor: progress; }
+
+.search-status {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  margin: 0.35rem 0 0;
+  min-height: 1.1em;
+}
+.search-status.is-error { color: var(--red); }
 
 #map_picker {
-  height: 400px;
+  height: min(420px, 60vh);
+  min-height: 280px;
   margin-top: 0.75rem;
   border: 1.5px solid var(--border);
   border-radius: var(--radius);

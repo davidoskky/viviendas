@@ -1,6 +1,6 @@
 <h1>$(Main.I18n.t("submit.title"))</h1>
 
-<% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
+<% haskey(vars(), :errors) && !isempty(vars(:errors)) ? "<ul class='errors' role='alert' aria-live='assertive'>" * join(["<li>" * Main.ViewHelpers.h(e) * "</li>" for e in vars(:errors)]) * "</ul>" : "" %>
 
 <form method="POST" action="/submit" id="submit-form">
     <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
@@ -43,6 +43,11 @@
             />
             <button type="button" id="btn_search">$(Main.I18n.t("submit.btn.search"))</button>
         </div>
+        <p id="search_status" class="search-status" role="status" aria-live="polite"></p>
+        <!-- Localized search messages for map_picker.js (read via textContent) -->
+        <span id="msg_searching" style="display:none">$(Main.I18n.t("submit.search.searching"))</span>
+        <span id="msg_notfound" style="display:none">$(Main.I18n.t("submit.search.not_found"))</span>
+        <span id="msg_error" style="display:none">$(Main.I18n.t("submit.search.error"))</span>
         <div id="map_picker"></div>
         <label for="address">$(Main.I18n.t("submit.label.address"))</label>
         <input
@@ -54,8 +59,8 @@
         <input type="hidden" name="latitude" id="latitude" />
         <input type="hidden" name="longitude" id="longitude" />
         <input type="hidden" name="osm_building_id" id="osm_building_id" />
-        <p id="coords_display" class="hint"></p>
-        <p id="outside_warning" class="warning" style="display:none">
+        <p id="coords_display" class="hint" aria-live="polite"></p>
+        <p id="outside_warning" class="warning" role="alert" style="display:none">
             $(Main.I18n.t("submit.outside_warning"))
         </p>
 
@@ -139,8 +144,8 @@
 
     <fieldset>
         <legend>$(Main.I18n.t("submit.legend.consent"))</legend>
-        <label>
-            <input type="checkbox" name="consent_checkbox" value="1" required />
+        <label class="consent-label" for="consent_checkbox">
+            <input type="checkbox" id="consent_checkbox" name="consent_checkbox" value="1" required />
             $(Main.I18n.t("submit.consent_text"))
         </label>
     </fieldset>
