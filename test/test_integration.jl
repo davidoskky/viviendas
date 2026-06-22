@@ -52,7 +52,8 @@ else
         # public_geojson includes approved reports with coordinates
         approved = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
         gj = ReportModel.public_geojson(approved)
-        @test occursin("FeatureCollection", gj)
+        @test gj["type"] == "FeatureCollection"
+        @test !isempty(gj["features"])
 
         # Cleanup
         SearchLight.delete(fetched)

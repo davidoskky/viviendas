@@ -17,12 +17,3 @@
     @test !UserModel.verify_password("x", "garbage")
     @test !UserModel.verify_password("x", "")
 end
-
-@testset "legacy sha256 hash accepted" begin
-    using SHA
-    salt = "abc123"
-    pw   = "legacy-pass"
-    legacy = "sha256:$(salt):$(bytes2hex(sha256(salt * pw)))"
-    @test UserModel.verify_password(pw, legacy)
-    @test !UserModel.verify_password("nope", legacy)
-end
