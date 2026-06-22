@@ -14,9 +14,11 @@ default:
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 
 # Push local commits, pull on server, rebuild image, restart (full update)
+# `down` before `up --build` because podman-compose otherwise reuses the old
+# container (and stale code) when the name already exists. Volumes persist.
 deploy:
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} up --build -d'
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} down && {{compose}} up --build -d'
 
 # Pull latest code on server and restart without rebuilding (fast, for config/env changes)
 update:
