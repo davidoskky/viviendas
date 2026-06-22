@@ -21,6 +21,7 @@ route("/thanks", ReportsController.thanks)
 
 route("/map", MapController.index)
 route("/map/public.geojson", MapController.public_geojson)
+route("/api/buildings", MapController.buildings)   # proxies OSM Overpass server-side
 
 # ── Admin ─────────────────────────────────────────────────────────────────────
 

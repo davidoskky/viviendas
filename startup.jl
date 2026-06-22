@@ -72,7 +72,7 @@ push!(
                 "script-src 'self' 'unsafe-inline' https://unpkg.com; " *
                 "style-src 'self' 'unsafe-inline' https://unpkg.com; " *
                 "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; " *
-                "connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de; " *
+                "connect-src 'self' https://nominatim.openstreetmap.org; " *
                 "frame-ancestors 'none'",
         )
         req, res, params

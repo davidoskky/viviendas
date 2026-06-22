@@ -38,7 +38,10 @@
   const BUILDING_STYLE = { color: "#1d4220", weight: 2, fillColor: "#2c5f2e", fillOpacity: 0.18 };
   const BUILDING_SELECTED_STYLE = { color: "#1d4220", weight: 3, fillColor: "#2c5f2e", fillOpacity: 0.45 };
 
-  // ── Building footprints via Overpass ──────────────────────────────────────
+  // ── Building footprints ───────────────────────────────────────────────────
+  // Fetched through our own /api/buildings endpoint, which proxies Overpass
+  // server-side. Going same-origin avoids the CORS failures that hit
+  // overpass-api.de directly from the browser.
 
   function loadBuildings() {
     if (map.getZoom() < BUILDING_MIN_ZOOM) {
@@ -50,20 +53,18 @@
     }
 
     const b = map.getBounds();
-    const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-    const query = `[out:json][timeout:10];
-      way["building"](${bbox});
-      (._;>;);
-      out body;`;
+    const params = new URLSearchParams({
+      s: b.getSouth(),
+      w: b.getWest(),
+      n: b.getNorth(),
+      e: b.getEast(),
+    });
 
-    // Content-Type matters: without it the browser sends text/plain and
-    // Overpass treats the literal "data=…" as the query and rejects it.
-    fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(query),
-    })
-      .then((r) => r.json())
+    fetch("/api/buildings?" + params.toString())
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
       .then((data) => {
         if (buildingLayer) map.removeLayer(buildingLayer);
         selectedLayer = null;
