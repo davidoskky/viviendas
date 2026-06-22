@@ -7,7 +7,6 @@ using Genie.Renderer.Html
 using Genie.Requests
 using SearchLight
 using Dates
-using SHA
 using GenieAuthentication
 using GenieSession
 using GenieSessionFileSession
@@ -15,10 +14,21 @@ using GenieSessionFileSession
 using UserModel
 using ReportModel
 
-export login_form, login, logout,
-       reports, report_detail, approve, reject, needs_review, update_report,
-       users_index, new_user_form, create_user, delete_user,
-       profile_form, change_password
+export login_form,
+    login,
+    logout,
+    reports,
+    report_detail,
+    approve,
+    reject,
+    needs_review,
+    update_report,
+    users_index,
+    new_user_form,
+    create_user,
+    delete_user,
+    profile_form,
+    change_password
 
 # ── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -34,20 +44,15 @@ end
 
 # Must be authenticated AND have the admin role
 function require_admin()
-    r = require_staff(); isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
     u = current_user()
     (isnothing(u) || u.role != "admin") ? redirect("/admin/reports") : nothing
 end
 
 function check_csrf()
     Main.CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ? nothing :
-        html("Forbidden"; status = 403)
-end
-
-function ip_hash_from_request()::String
-    raw = get(Genie.Requests.getheaders(), "X-Forwarded-For",
-              get(Genie.Requests.getheaders(), "REMOTE_ADDR", ""))
-    isempty(raw) ? "" : bytes2hex(sha256(split(raw, ",")[1] |> strip))
+    html("Forbidden"; status = 403)
 end
 
 # ── Login / logout ────────────────────────────────────────────────────────────
@@ -57,13 +62,18 @@ function login_form()
 end
 
 function login()
-    r = check_csrf(); isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
 
-    ip = ip_hash_from_request()
-    Main.RateLimiter.check_rate_limit(ip; bucket = "login", max_requests = 10, window_seconds = 600.0) ||
-        return html(:admin, "login"; layout = nothing, error = Main.I18n.t("login.rate_limit"))
+    ip = Main.RequestHelpers.client_ip_hash()
+    Main.RateLimiter.check_rate_limit(
+        ip;
+        bucket = "login",
+        max_requests = 10,
+        window_seconds = 600.0,
+    ) || return html(:admin, "login"; layout = nothing, error = Main.I18n.t("login.rate_limit"))
 
-    email    = postpayload(:email, "")
+    email = postpayload(:email, "")
     password = postpayload(:password, "")
 
     user = UserModel.find_by_email(email)
@@ -77,7 +87,8 @@ function login()
 end
 
 function logout()
-    r = check_csrf(); isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
     GenieAuthentication.deauthenticate()
     redirect("/admin/login")
 end
@@ -87,28 +98,37 @@ end
 const PAGE_SIZE = 50
 
 function reports()
-    r = require_staff(); isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
 
     status_filter = getpayload(:status, "pending")
     status_filter in ReportModel.VALID_STATUSES || (status_filter = "pending")
 
     page = max(1, something(tryparse(Int, getpayload(:page, "1")), 1))
-    off  = (page - 1) * PAGE_SIZE
+    off = (page - 1) * PAGE_SIZE
 
     # Fetch one extra to detect whether a next page exists, avoiding a COUNT query.
-    report_list_plus = SearchLight.find(Report;
+    report_list_plus = SearchLight.find(
+        Report;
         status = status_filter,
-        order  = SQLOrder("created_at", "DESC"),
-        limit  = PAGE_SIZE + 1,
-        offset = off)
+        order = SQLOrder("created_at", "DESC"),
+        limit = PAGE_SIZE + 1,
+        offset = off,
+    )
 
-    has_next    = length(report_list_plus) > PAGE_SIZE
+    has_next = length(report_list_plus) > PAGE_SIZE
     report_list = has_next ? report_list_plus[1:PAGE_SIZE] : report_list_plus
 
     u = current_user()
-    html(:admin, "reports/index"; reports = report_list, filter = status_filter,
-         current_role = isnothing(u) ? "" : u.role,
-         page = page, has_next = has_next)
+    html(
+        :admin,
+        "reports/index";
+        reports = report_list,
+        filter = status_filter,
+        current_role = isnothing(u) ? "" : u.role,
+        page = page,
+        has_next = has_next,
+    )
 end
 
 # ── Report detail ─────────────────────────────────────────────────────────────
@@ -116,19 +136,21 @@ end
 find_report(id) = SearchLight.findone(Report; id)
 
 function render_detail(report; error = nothing)
-    events = SearchLight.find(ReportEvent;
+    events = SearchLight.find(
+        ReportEvent;
         report_id = string(report.id),
-        order = SQLOrder("created_at", "ASC"))
+        order = SQLOrder("created_at", "ASC"),
+    )
 
     u = current_user()
-    html(:admin, "reports/show"; report, events, error,
-         current_role = isnothing(u) ? "" : u.role)
+    html(:admin, "reports/show"; report, events, error, current_role = isnothing(u) ? "" : u.role)
 end
 
 function report_detail()
-    r = require_staff(); isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
 
-    id     = Router.params(:id)
+    id = Router.params(:id)
     report = find_report(id)
     isnothing(report) && return html("Not found"; status = 404)
 
@@ -140,59 +162,70 @@ end
 str_or_nothing(x) = isnothing(x) ? nothing : string(x)
 
 function set_status(new_status::String)
-    id     = Router.params(:id)
+    id = Router.params(:id)
     report = find_report(id)
     isnothing(report) && return html("Not found"; status = 404)
 
-    uid   = str_or_nothing(GenieAuthentication.get_authentication())
+    uid = str_or_nothing(GenieAuthentication.get_authentication())
     event = ReportModel.set_report_status!(report, new_status, uid, postpayload(:note, nothing))
 
     try
         SearchLight.save!(report)
         SearchLight.save!(event)
     catch ex
-        @error "Failed to change report status" report_id=id status=new_status exception=(ex, catch_backtrace())
+        @error "Failed to change report status" report_id=id status=new_status exception=(
+            ex,
+            catch_backtrace(),
+        )
         return render_detail(report; error = Main.I18n.t("admin.detail.err_status"))
     end
     redirect("/admin/reports/$(id)")
 end
 
 function approve()
-    r = require_staff(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
     set_status("approved")
 end
 
 function reject()
-    r = require_staff(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
     set_status("rejected")
 end
 
 function needs_review()
-    r = require_staff(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
     set_status("needs_review")
 end
 
 # ── Update editable fields ────────────────────────────────────────────────────
 
 function update_report()
-    r = require_staff(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
 
-    id     = Router.params(:id)
+    id = Router.params(:id)
     report = find_report(id)
     isnothing(report) && return html("Not found"; status = 404)
 
     for (field, key) in [
-        (:category,           :category),
-        (:report_scope,       :report_scope),
-        (:address,            :address),
-        (:floor_unit,         :floor_unit),
-        (:license_number,     :license_number),
+        (:category, :category),
+        (:report_scope, :report_scope),
+        (:address, :address),
+        (:floor_unit, :floor_unit),
+        (:license_number, :license_number),
         (:public_description, :public_description),
-        (:internal_notes,     :internal_notes),
+        (:internal_notes, :internal_notes),
     ]
         val = postpayload(key, nothing)
         isnothing(val) || setproperty!(report, field, isempty(strip(val)) ? nothing : strip(val))
@@ -204,10 +237,10 @@ function update_report()
         report.evidence_url = isempty(u) ? nothing : u
     end
 
-    lat_str  = postpayload(:latitude,       "")
-    lon_str  = postpayload(:longitude,      "")
-    ua_str   = postpayload(:units_affected, "")
-    mv_str   = postpayload(:months_vacant,  "")
+    lat_str = postpayload(:latitude, "")
+    lon_str = postpayload(:longitude, "")
+    ua_str = postpayload(:units_affected, "")
+    mv_str = postpayload(:months_vacant, "")
     if !isempty(lat_str)
         lat = tryparse(Float64, lat_str)
         isnothing(lat) || (report.latitude = lat)
@@ -227,10 +260,10 @@ function update_report()
 
     uid = str_or_nothing(GenieAuthentication.get_authentication())
     event = ReportEvent(
-        report_id  = report.id,
-        user_id    = uid,
+        report_id = report.id,
+        user_id = uid,
         event_type = "edit",
-        note       = postpayload(:note, nothing),
+        note = postpayload(:note, nothing),
     )
 
     try
@@ -246,28 +279,29 @@ end
 # ── Profile / password change (any staff) ────────────────────────────────────
 
 function profile_form()
-    r = require_staff(); isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
     html(:admin, "profile/index")
 end
 
 function change_password()
-    r = require_staff(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_staff();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
 
     u = current_user()
     isnothing(u) && return redirect("/admin/login")
 
     current_pw = postpayload(:current_password, "")
-    new_pw     = postpayload(:new_password, "")
+    new_pw = postpayload(:new_password, "")
     confirm_pw = postpayload(:confirm_password, "")
 
     errors = String[]
     !UserModel.verify_password(current_pw, u.password_hash) &&
         push!(errors, Main.I18n.t("admin.profile.err_current_wrong"))
-    length(new_pw) < 8 &&
-        push!(errors, Main.I18n.t("admin.profile.err_too_short"))
-    new_pw != confirm_pw &&
-        push!(errors, Main.I18n.t("admin.profile.err_mismatch"))
+    length(new_pw) < 8 && push!(errors, Main.I18n.t("admin.profile.err_too_short"))
+    new_pw != confirm_pw && push!(errors, Main.I18n.t("admin.profile.err_mismatch"))
 
     !isempty(errors) && return html(:admin, "profile/index"; errors)
 
@@ -285,28 +319,32 @@ end
 # ── User management (admin only) ──────────────────────────────────────────────
 
 function users_index()
-    r = require_admin(); isnothing(r) || return r
+    r = require_admin();
+    isnothing(r) || return r
     html(:admin, "users/index"; users = UserModel.list_all())
 end
 
 function new_user_form()
-    r = require_admin(); isnothing(r) || return r
+    r = require_admin();
+    isnothing(r) || return r
     html(:admin, "users/new")
 end
 
 function create_user()
-    r = require_admin(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_admin();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
 
-    name     = strip(postpayload(:name,     ""))
-    email    = strip(postpayload(:email,    ""))
-    password =       postpayload(:password, "")
-    role     =       postpayload(:role,     "member")
+    name = strip(postpayload(:name, ""))
+    email = strip(postpayload(:email, ""))
+    password = postpayload(:password, "")
+    role = postpayload(:role, "member")
 
     errors = String[]
-    isempty(name)         && push!(errors, Main.I18n.t("admin.user.err_name_required"))
-    isempty(email)        && push!(errors, Main.I18n.t("admin.user.err_email_required"))
-    isempty(password)     && push!(errors, Main.I18n.t("admin.user.err_password_required"))
+    isempty(name) && push!(errors, Main.I18n.t("admin.user.err_name_required"))
+    isempty(email) && push!(errors, Main.I18n.t("admin.user.err_email_required"))
+    isempty(password) && push!(errors, Main.I18n.t("admin.user.err_password_required"))
     (!isempty(password) && length(password) < 8) &&
         push!(errors, Main.I18n.t("admin.user.err_password_too_short"))
     role ∉ ("admin", "member") && push!(errors, Main.I18n.t("admin.user.err_role_invalid"))
@@ -320,10 +358,10 @@ function create_user()
     end
 
     user = UserModel.User(
-        name          = name,
-        email         = email,
+        name = name,
+        email = email,
         password_hash = UserModel.hash_password(password),
-        role          = role,
+        role = role,
     )
 
     try
@@ -336,28 +374,36 @@ function create_user()
 end
 
 function delete_user()
-    r = require_admin(); isnothing(r) || return r
-    r = check_csrf();    isnothing(r) || return r
+    r = require_admin();
+    isnothing(r) || return r
+    r = check_csrf();
+    isnothing(r) || return r
 
-    id      = Router.params(:id)
-    me      = GenieAuthentication.get_authentication()
-    target  = UserModel.find_by_id(id)
+    id = Router.params(:id)
+    me = GenieAuthentication.get_authentication()
+    target = UserModel.find_by_id(id)
 
     isnothing(target) && return html("Not found"; status = 404)
 
     if string(me) == string(target.id)
-        return html(:admin, "users/index";
+        return html(
+            :admin,
+            "users/index";
             users = UserModel.list_all(),
-            error = Main.I18n.t("admin.user.err_delete_self"))
+            error = Main.I18n.t("admin.user.err_delete_self"),
+        )
     end
 
     try
         SearchLight.delete(target)
     catch ex
         @error "Failed to delete user" user_id=id exception=(ex, catch_backtrace())
-        return html(:admin, "users/index";
+        return html(
+            :admin,
+            "users/index";
             users = UserModel.list_all(),
-            error = Main.I18n.t("admin.user.err_delete"))
+            error = Main.I18n.t("admin.user.err_delete"),
+        )
     end
     redirect("/admin/users")
 end

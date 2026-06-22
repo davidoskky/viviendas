@@ -17,8 +17,17 @@ end
 
 const _NOISE = "cannot convert a value to nothing for assignment"
 
-function Logging.handle_message(l::ConversionNoiseFilter, level, message, _module,
-                                group, id, file, line; kwargs...)
+function Logging.handle_message(
+    l::ConversionNoiseFilter,
+    level,
+    message,
+    _module,
+    group,
+    id,
+    file,
+    line;
+    kwargs...,
+)
     occursin(_NOISE, string(message)) && return nothing
     Logging.handle_message(l.parent, level, message, _module, group, id, file, line; kwargs...)
 end

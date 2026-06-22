@@ -5,6 +5,20 @@ on:
   pull_request:
 
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.12'
+
+      - name: Check formatting
+        run: |
+          julia -e 'using Pkg; Pkg.add(name="JuliaFormatter", version="1")'
+          julia -e 'using JuliaFormatter; format(".") || (write(stdout, read(`git diff`)); exit(1))'
+
   test:
     runs-on: ubuntu-latest
 

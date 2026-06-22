@@ -1,13 +1,31 @@
 using JSON3
 
 @testset "public_geojson serialization" begin
-    r1 = Report(category = "suspected_tourist_flat", latitude = 42.88, longitude = -8.54,
-                public_description = "desc", address = "Rúa X",
-                report_scope = "flat", floor_unit = "2º B", license_number = "VT-2023-GA-15030")
-    r2 = Report(category = "empty_building", latitude = 42.0, longitude = -8.0,
-                report_scope = "building", units_affected = 4, months_vacant = 18)
-    r3 = Report(category = "community_space", latitude = 42.87, longitude = -8.55,
-                report_scope = "place", public_description = "Festa do barrio")
+    r1 = Report(
+        category = "suspected_tourist_flat",
+        latitude = 42.88,
+        longitude = -8.54,
+        public_description = "desc",
+        address = "Rúa X",
+        report_scope = "flat",
+        floor_unit = "2º B",
+        license_number = "VT-2023-GA-15030",
+    )
+    r2 = Report(
+        category = "empty_building",
+        latitude = 42.0,
+        longitude = -8.0,
+        report_scope = "building",
+        units_affected = 4,
+        months_vacant = 18,
+    )
+    r3 = Report(
+        category = "community_space",
+        latitude = 42.87,
+        longitude = -8.55,
+        report_scope = "place",
+        public_description = "Festa do barrio",
+    )
 
     fc = JSON3.read(JSON3.write(ReportModel.public_geojson([r1, r2, r3])))
 

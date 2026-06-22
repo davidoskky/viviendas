@@ -12,11 +12,13 @@ include(joinpath(ROOT, "config", "initializers", "view_helpers.jl"))
 include(joinpath(ROOT, "config", "initializers", "i18n.jl"))
 include(joinpath(ROOT, "config", "initializers", "rate_limit.jl"))
 include(joinpath(ROOT, "config", "initializers", "logging.jl"))
+include(joinpath(ROOT, "config", "initializers", "database.jl"))
 
 using .ViewHelpers
 using .I18n
 using .RateLimiter
 using .LogFilter
+using .Database
 
 # Silence SearchLight's nullable-hydration @error noise (see config/initializers/logging.jl).
 LogFilter.install_log_filter()

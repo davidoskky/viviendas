@@ -9,18 +9,31 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "viviendas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   app:
     build: .
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/map"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
     environment:
       DATABASE_URL: postgresql://viviendas:${DB_PASSWORD:-viviendas_dev}@db:5432/viviendas
       SECRET_KEY: ${SECRET_KEY}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       JULIA_ENV: production
     ports:
       - "8000:8000"

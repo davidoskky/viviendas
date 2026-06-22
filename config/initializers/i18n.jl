@@ -7,7 +7,7 @@ using GenieSessionFileSession
 export t, current_locale
 
 const DEFAULT_LOCALE = "gl"
-const AVAILABLE      = ("gl", "es")
+const AVAILABLE = ("gl", "es")
 
 const TRANSLATIONS = include(joinpath(@__DIR__, "..", "locales.jl"))
 
@@ -35,7 +35,7 @@ end
 function t(key::AbstractString, locale::AbstractString = current_locale())::String
     k = string(key)
     loc = locale in AVAILABLE ? locale : DEFAULT_LOCALE
-    haskey(TRANSLATIONS[loc], k)            && return TRANSLATIONS[loc][k]
+    haskey(TRANSLATIONS[loc], k) && return TRANSLATIONS[loc][k]
     haskey(TRANSLATIONS[DEFAULT_LOCALE], k) && return TRANSLATIONS[DEFAULT_LOCALE][k]
     k
 end

@@ -10,11 +10,11 @@ export User, find_by_email, find_by_id, list_all, hash_password, verify_password
 const PBKDF2_ITERATIONS = 120_000
 
 function _pbkdf2_sha256(password::String, salt::Vector{UInt8}, iterations::Int)::Vector{UInt8}
-    pw   = Vector{UInt8}(password)
+    pw = Vector{UInt8}(password)
     int1 = UInt8[0x00, 0x00, 0x00, 0x01]
-    u    = hmac_sha256(pw, vcat(salt, int1))
-    f    = copy(u)
-    for _ in 2:iterations
+    u = hmac_sha256(pw, vcat(salt, int1))
+    f = copy(u)
+    for _ = 2:iterations
         u = hmac_sha256(pw, u)
         f .⊻= u
     end
@@ -30,12 +30,12 @@ mutable struct User <: AbstractModel
     created_at::DateTime
 
     User(;
-        id=DbId(),
-        name="",
-        email="",
-        password_hash="",
-        role="member",
-        created_at=now(),
+        id = DbId(),
+        name = "",
+        email = "",
+        password_hash = "",
+        role = "member",
+        created_at = now(),
     ) = new(id, name, email, password_hash, role, created_at)
 end
 
@@ -43,7 +43,7 @@ SearchLight.table(::Type{User}) = "users"
 
 function hash_password(password::String)::String
     salt = rand(UInt8, 32)
-    dk   = _pbkdf2_sha256(password, salt, PBKDF2_ITERATIONS)
+    dk = _pbkdf2_sha256(password, salt, PBKDF2_ITERATIONS)
     "pbkdf2sha256:$(PBKDF2_ITERATIONS):$(bytes2hex(salt)):$(bytes2hex(dk))"
 end
 
@@ -51,7 +51,7 @@ function verify_password(password::String, stored_hash::String)::Bool
     parts = split(stored_hash, ":")
     length(parts) == 4 && parts[1] == "pbkdf2sha256" || return false
     iterations = parse(Int, parts[2])
-    salt       = hex2bytes(parts[3])
+    salt = hex2bytes(parts[3])
     bytes2hex(_pbkdf2_sha256(password, salt, iterations)) == parts[4]
 end
 

@@ -9,10 +9,10 @@ end
 
 @testset "ViewHelpers.safe_url" begin
     @test ViewHelpers.safe_url("https://example.com/x") == "https://example.com/x"
-    @test ViewHelpers.safe_url("http://example.com")     == "http://example.com"
-    @test ViewHelpers.safe_url("HTTP://EXAMPLE.COM")     == "HTTP://EXAMPLE.COM"  # case-insensitive
-    @test ViewHelpers.safe_url("javascript:alert(1)")    == ""
+    @test ViewHelpers.safe_url("http://example.com") == "http://example.com"
+    @test ViewHelpers.safe_url("HTTP://EXAMPLE.COM") == "HTTP://EXAMPLE.COM"  # case-insensitive
+    @test ViewHelpers.safe_url("javascript:alert(1)") == ""
     @test ViewHelpers.safe_url("data:text/html,<script>") == ""
     @test ViewHelpers.safe_url(nothing) == ""
-    @test ViewHelpers.safe_url("   ")   == ""
+    @test ViewHelpers.safe_url("   ") == ""
 end

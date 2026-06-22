@@ -11,6 +11,12 @@ compose := "podman compose"
 default:
     @just --list
 
+# ── Develop ──────────────────────────────────────────────────────────────────
+
+# Format all Julia source in place (matches the CI format check)
+fmt:
+    julia -e 'using Pkg; Pkg.add(name="JuliaFormatter", version="1"); using JuliaFormatter; format(".")'
+
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 
 # Push local commits, pull on server, rebuild image, restart (full update)
