@@ -32,11 +32,16 @@
 
   let marker = null;
   let buildingLayer = null;
+  let selectedLayer = null;
+
+  const BUILDING_MIN_ZOOM = 15;
+  const BUILDING_STYLE = { color: "#1d4220", weight: 2, fillColor: "#2c5f2e", fillOpacity: 0.18 };
+  const BUILDING_SELECTED_STYLE = { color: "#1d4220", weight: 3, fillColor: "#2c5f2e", fillOpacity: 0.45 };
 
   // ── Building footprints via Overpass ──────────────────────────────────────
 
   function loadBuildings() {
-    if (map.getZoom() < 16) {
+    if (map.getZoom() < BUILDING_MIN_ZOOM) {
       if (buildingLayer) {
         map.removeLayer(buildingLayer);
         buildingLayer = null;
@@ -51,22 +56,31 @@
       (._;>;);
       out body;`;
 
+    // Content-Type matters: without it the browser sends text/plain and
+    // Overpass treats the literal "data=…" as the query and rejects it.
     fetch("https://overpass-api.de/api/interpreter", {
       method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "data=" + encodeURIComponent(query),
     })
       .then((r) => r.json())
       .then((data) => {
         if (buildingLayer) map.removeLayer(buildingLayer);
+        selectedLayer = null;
 
         buildingLayer = L.geoJSON(osmToGeojson(data), {
-          style: { color: "#3388ff", weight: 1.5, fillOpacity: 0.15 },
+          style: BUILDING_STYLE,
           // Don't let a building click bubble to the map's click handler,
           // which would re-place the pin as a plain point (osm id lost).
           bubblingMouseEvents: false,
           onEachFeature(feature, layer) {
             layer.on("click", function (e) {
               L.DomEvent.stopPropagation(e.originalEvent);
+              // Highlight the chosen building
+              if (selectedLayer) selectedLayer.setStyle(BUILDING_STYLE);
+              layer.setStyle(BUILDING_SELECTED_STYLE);
+              selectedLayer = layer;
+
               const center = layer.getBounds().getCenter();
               placePin(center.lat, center.lng, feature.properties.id);
               // Auto-fill address from OSM tags if available
@@ -83,7 +97,7 @@
           },
         }).addTo(map);
       })
-      .catch(() => {}); // silently ignore Overpass errors
+      .catch((err) => console.warn("Overpass building load failed:", err));
   }
 
   map.on("moveend zoomend", loadBuildings);
