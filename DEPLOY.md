@@ -70,10 +70,13 @@ docker compose --profile production build app
 docker compose --profile production up -d app
 ```
 
-The database schema is managed via migration scripts in `db/init/` and `db/migrations/`. If a migration needs to be applied manually:
+The full database schema lives in `db/init/001_initial.sql`, which the `db`
+container loads automatically when a fresh volume is initialized. To rebuild
+from scratch, drop the DB volume and bring the stack back up. To apply an
+ad-hoc SQL file manually:
 
 ```sh
-docker compose exec db psql -U viviendas -d viviendas -f /path/to/migration.sql
+docker compose exec -T db psql -U viviendas -d viviendas < /path/to/file.sql
 ```
 
 ## Backups

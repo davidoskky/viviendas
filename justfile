@@ -26,8 +26,8 @@ update:
 restart:
     ssh {{host}} 'cd {{dir}} && {{compose}} restart app'
 
-# Apply a local SQL migration to the production database
-# Usage: just migrate db/migrations/004_rework_fields.sql
+# Apply a local SQL file to the production database
+# Usage: just migrate path/to/file.sql
 migrate file:
     ssh {{host}} "cd {{dir}} && {{compose}} exec -T db psql -U viviendas -d viviendas" < {{file}}
 
