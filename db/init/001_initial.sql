@@ -15,6 +15,8 @@ CREATE TYPE report_category AS ENUM (
   'licensed_tourist_flat',
   'empty_flat',
   'empty_building',
+  'community_space',
+  'cultural_point',
   'other'
 );
 
@@ -36,8 +38,13 @@ CREATE TABLE reports (
 
   status            report_status NOT NULL DEFAULT 'pending',
   category          report_category NOT NULL,
+  report_scope      TEXT,
 
   address           TEXT,
+  floor_unit        TEXT,
+  units_affected    INTEGER,
+  license_number    TEXT,
+  months_vacant     INTEGER,
   latitude          DOUBLE PRECISION,
   longitude         DOUBLE PRECISION,
   geom              GEOGRAPHY(POINT, 4326),
@@ -51,8 +58,6 @@ CREATE TABLE reports (
 
   submitter_email   TEXT,
   submitter_ip_hash TEXT,
-
-  confidence        INTEGER CHECK (confidence >= 0 AND confidence <= 100),
 
   created_at        TIMESTAMP NOT NULL DEFAULT now(),
   updated_at        TIMESTAMP NOT NULL DEFAULT now(),
