@@ -61,9 +61,12 @@
 
         buildingLayer = L.geoJSON(osmToGeojson(data), {
           style: { color: "#3388ff", weight: 1.5, fillOpacity: 0.15 },
+          // Don't let a building click bubble to the map's click handler,
+          // which would re-place the pin as a plain point (osm id lost).
+          bubblingMouseEvents: false,
           onEachFeature(feature, layer) {
             layer.on("click", function (e) {
-              L.DomEvent.stopPropagation(e);
+              L.DomEvent.stopPropagation(e.originalEvent);
               const center = layer.getBounds().getCenter();
               placePin(center.lat, center.lng, feature.properties.id);
               // Auto-fill address from OSM tags if available
