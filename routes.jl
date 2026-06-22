@@ -24,6 +24,10 @@ route("/map/public.geojson", MapController.public_geojson)
 
 # ── Admin ─────────────────────────────────────────────────────────────────────
 
+route("/admin") do
+  redirect("/admin/reports")  # bounces to /admin/login when not authenticated
+end
+
 route("/admin/login",  AdminController.login_form)
 route("/admin/login",  AdminController.login,   method = POST)
 route("/admin/logout", AdminController.logout,  method = POST)
