@@ -14,10 +14,10 @@ jobs:
         with:
           version: '1.12'
 
-      - name: Check formatting
+      - name: Check formatting (Runic)
         run: |
-          julia -e 'using Pkg; Pkg.add(name="JuliaFormatter", version="1")'
-          julia -e 'using JuliaFormatter; format(".") || (write(stdout, read(`git diff`)); exit(1))'
+          julia -e 'using Pkg; Pkg.add(name="Runic", version="1")'
+          julia -e 'using Runic; exit(Runic.main(["--check", "--diff", "."]))'
 
   test:
     runs-on: ubuntu-latest

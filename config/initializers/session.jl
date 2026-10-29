@@ -7,7 +7,7 @@ using GenieSession
 using GenieSessionFileSession
 
 GenieSession.session_options(
-    Dict{String,Any}(
+    Dict{String, Any}(
         "Path" => "/",
         "HttpOnly" => true,
         "SameSite" => "Lax",

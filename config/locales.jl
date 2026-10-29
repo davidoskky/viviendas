@@ -1,8 +1,8 @@
 # Translation data: locale => key => string. Loaded by config/initializers/i18n.jl.
 # Galego ("gl") is the default and the canonical key set; "es" should mirror its keys.
 
-Dict{String,Dict{String,String}}(
-    "gl" => Dict{String,String}(
+Dict{String, Dict{String, String}}(
+    "gl" => Dict{String, String}(
         # ── Site / layout ──────────────────────────────────────────────
         "site.title" => "Vivendas Santiago",
         "site.admin_title" => "Admin · Vivendas Santiago",
@@ -202,7 +202,7 @@ Dict{String,Dict{String,String}}(
         "admin.user.err_delete" => "Non se puido eliminar o utente.",
         "admin.user.err_delete_self" => "Non podes eliminarte a ti mesmo/a.",
     ),
-    "es" => Dict{String,String}(
+    "es" => Dict{String, String}(
         # ── Site / layout ──────────────────────────────────────────────
         "site.title" => "Viviendas Santiago",
         "site.admin_title" => "Admin · Viviendas Santiago",

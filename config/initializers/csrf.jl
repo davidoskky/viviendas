@@ -12,14 +12,14 @@ function csrf_token()::String
         tok = bytes2hex(rand(UInt8, 32))
         GenieSession.set!(:csrf_token, tok)
     end
-    string(tok)
+    return string(tok)
 end
 
 function validate_csrf(submitted::String)::Bool
     isempty(submitted) && return false
     expected = GenieSession.get(:csrf_token)
     isnothing(expected) && return false
-    submitted == string(expected)
+    return submitted == string(expected)
 end
 
 end

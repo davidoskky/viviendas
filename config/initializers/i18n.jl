@@ -27,7 +27,7 @@ function current_locale()::String
     catch
         # no request/session in scope
     end
-    DEFAULT_LOCALE
+    return DEFAULT_LOCALE
 end
 
 # Look up a translation key. Falls back to the default locale, then to the key
@@ -37,7 +37,7 @@ function t(key::AbstractString, locale::AbstractString = current_locale())::Stri
     loc = locale in AVAILABLE ? locale : DEFAULT_LOCALE
     haskey(TRANSLATIONS[loc], k) && return TRANSLATIONS[loc][k]
     haskey(TRANSLATIONS[DEFAULT_LOCALE], k) && return TRANSLATIONS[DEFAULT_LOCALE][k]
-    k
+    return k
 end
 
 end

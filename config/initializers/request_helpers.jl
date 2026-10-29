@@ -16,7 +16,7 @@ function client_ip_hash()::String
         "X-Forwarded-For",
         get(Genie.Requests.getheaders(), "REMOTE_ADDR", ""),
     )
-    isempty(raw) ? "" : bytes2hex(sha256(split(raw, ",")[1] |> strip))
+    return isempty(raw) ? "" : bytes2hex(sha256(split(raw, ",")[1] |> strip))
 end
 
 end

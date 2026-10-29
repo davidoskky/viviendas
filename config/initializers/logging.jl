@@ -11,25 +11,25 @@ export install_log_filter
 # The recovery is sound, but the @error line is pure noise — and at one line per
 # populated nullable field per row it would flood production logs. Drop just that
 # message; delegate everything else to the wrapped logger.
-struct ConversionNoiseFilter{L<:AbstractLogger} <: AbstractLogger
+struct ConversionNoiseFilter{L <: AbstractLogger} <: AbstractLogger
     parent::L
 end
 
 const _NOISE = "cannot convert a value to nothing for assignment"
 
 function Logging.handle_message(
-    l::ConversionNoiseFilter,
-    level,
-    message,
-    _module,
-    group,
-    id,
-    file,
-    line;
-    kwargs...,
-)
+        l::ConversionNoiseFilter,
+        level,
+        message,
+        _module,
+        group,
+        id,
+        file,
+        line;
+        kwargs...,
+    )
     occursin(_NOISE, string(message)) && return nothing
-    Logging.handle_message(l.parent, level, message, _module, group, id, file, line; kwargs...)
+    return Logging.handle_message(l.parent, level, message, _module, group, id, file, line; kwargs...)
 end
 
 Logging.shouldlog(l::ConversionNoiseFilter, level, _module, group, id) =

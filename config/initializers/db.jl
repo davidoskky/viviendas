@@ -10,7 +10,7 @@ if isempty(SearchLightPostgreSQL.CONNECTIONS)
         )
         m = match(r"postgresql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)", url)
         isnothing(m) && error("Cannot parse DATABASE_URL: $url")
-        Dict{String,Any}(
+        return Dict{String, Any}(
             "adapter" => "PostgreSQL",
             "username" => m[1],
             "password" => m[2],

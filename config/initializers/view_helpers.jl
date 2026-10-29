@@ -19,7 +19,7 @@ function safe_url(x)::String
     isnothing(x) && return ""
     s = strip(string(x))
     isempty(s) && return ""
-    occursin(r"^https?://"i, s) ? s : ""
+    return occursin(r"^https?://"i, s) ? s : ""
 end
 
 end

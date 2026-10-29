@@ -13,9 +13,9 @@ default:
 
 # ── Develop ──────────────────────────────────────────────────────────────────
 
-# Format all Julia source in place (matches the CI format check)
+# Format all Julia source in place with Runic (matches the CI format check)
 fmt:
-    julia -e 'using Pkg; Pkg.add(name="JuliaFormatter", version="1"); using JuliaFormatter; format(".")'
+    julia -e 'using Pkg; Pkg.activate(temp=true); Pkg.add(name="Runic", version="1"); using Runic; exit(Runic.main(["--inplace", "."]))'
 
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 

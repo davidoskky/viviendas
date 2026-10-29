@@ -58,8 +58,8 @@ The integration tests connect to PostgreSQL and **self-skip** unless
 
 ### Formatting
 
-Code is formatted with [JuliaFormatter](https://github.com/domluna/JuliaFormatter.jl)
-(`.JuliaFormatter.toml`) and enforced in CI. Format locally with:
+Code is formatted with [Runic](https://github.com/fredrikekre/Runic.jl) (no
+configuration, by design) and enforced in CI. Format locally with:
 
 ```sh
 just fmt
