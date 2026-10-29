@@ -1,0 +1,26 @@
+# The Dockerfile copies the build context (`COPY . .`), so anything here would
+# end up in an image layer. Keep secrets, data and local clutter out.
+
+# Secrets and local configuration (.env.example is safe and documents the vars)
+.env
+.env.*
+!.env.example
+
+# Data: database dumps from `just backup`, spreadsheets, local databases
+backup_*.sql
+*.sql.gz
+*.xlsx
+*.sqlite
+*.sqlite3
+
+# Runtime state, written by the container itself
+sessions/
+log/
+tmp/
+public/bkp/
+
+# Tooling and VCS
+.git/
+.github/
+.claude/
+.julia/

@@ -1,4 +1,6 @@
 .env
+# Database dumps written by `just backup`
+backup_*.sql
 *.sqlite
 *.sqlite3
 /public/bkp/
