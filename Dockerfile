@@ -1,4 +1,4 @@
-FROM julia:1.12
+FROM julia:1.13
 
 # Run as a non-root user. The Julia depot lives under the user's home so the
 # packages installed at build time are readable at runtime (instantiate runs as
@@ -15,7 +15,7 @@ COPY --chown=app:app Project.toml Manifest.toml ./
 RUN julia --project -e 'using Pkg; Pkg.instantiate()'
 
 # Layer 2: precompile packages — only rebuilt when deps change, NOT on app code changes
-RUN julia --project -e 'using Genie, GenieSession, GenieSessionFileSession, SearchLight, SearchLightPostgreSQL, JSON3, SHA, Dates, UUIDs, Logging'
+RUN julia --project -e 'using Genie, GenieAuthentication, GenieSession, GenieSessionFileSession, HTTP, SearchLight, SearchLightPostgreSQL, JSON3, SHA, TimeZones, Dates, Logging'
 
 # Layer 3: app source — changes here skip layers 1 and 2
 COPY --chown=app:app . .

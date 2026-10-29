@@ -24,7 +24,7 @@ function main(args)
 
     text = if startswith(source, r"https?://")
         @info "Downloading REAT directory" source
-        String(HTTP.get(source; connect_timeout = 30, readtimeout = 120).body)
+        String(HTTP.get(source; connect_timeout = 30, read_idle_timeout = 60).body)
     else
         read(source, String)
     end

@@ -11,8 +11,8 @@ The UI is bilingual: **Galician (gl, default)** and **Spanish (es)**.
 
 ## Stack
 
-- **[Genie.jl](https://genieframework.com/)** (Julia 1.12) — web framework
-- **PostgreSQL 16 + PostGIS** — data store with geospatial support
+- **[Genie.jl](https://genieframework.com/) 6** (Julia 1.13) — web framework
+- **PostgreSQL 18 + PostGIS 3.6** — data store with geospatial support
 - **SearchLight** — ORM
 - Server-rendered HTML templates; no SPA
 
@@ -21,8 +21,9 @@ never exposed by the public GeoJSON endpoint.
 
 ## Local development
 
-**Prerequisites:** Julia 1.12 (to match `Manifest.toml`), and Docker/Podman for
-the database (or a local PostgreSQL 16 with the PostGIS extension).
+**Prerequisites:** Julia 1.13 (what the Docker image and CI run; 1.12 also
+works), and Docker/Podman for the database (or a local PostgreSQL 18 with the
+PostGIS extension).
 
 1. **Configure environment:**
    ```sh

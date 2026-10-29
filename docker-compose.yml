@@ -1,13 +1,15 @@
 services:
   db:
-    image: docker.io/postgis/postgis:16-3.4
+    image: docker.io/postgis/postgis:18-3.6
     restart: unless-stopped
     environment:
       POSTGRES_DB: viviendas
       POSTGRES_USER: viviendas
       POSTGRES_PASSWORD: ${DB_PASSWORD:-viviendas_dev}
     volumes:
-      - db_data:/var/lib/postgresql/data
+      # Postgres 18+ images keep data in a versioned subdirectory
+      # (/var/lib/postgresql/18/docker), so the volume mounts the parent.
+      - db_data:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "viviendas"]

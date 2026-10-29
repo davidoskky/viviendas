@@ -85,6 +85,30 @@ else
         )
     end
 
+    @testset "public GeoJSON endpoint" begin
+        # Exercise the controller, not just the model: response construction is
+        # where framework upgrades break (Genie 6 wants HTTP.Headers, not a Dict).
+        using MapController
+        r = SearchLight.save!(
+            Report(
+                category = "empty_flat", report_scope = "flat",
+                latitude = 42.88, longitude = -8.54, status = "approved",
+            ),
+        )
+        z = SearchLight.save!(
+            Report(category = "rent_abuse", report_scope = "zone", zone = "ensanche", status = "approved"),
+        )
+        resp = MapController.public_geojson()
+        @test resp.status == 200
+        fc = JSON3.read(String(resp.body))
+        ids = [f["properties"]["id"] for f in fc["features"]]
+        @test string(r.id) in ids
+        @test !(string(z.id) in ids)  # zone reports have no point: left out
+        @test all(f -> !isnothing(f["geometry"]), fc["features"])
+        SearchLight.delete(r)
+        SearchLight.delete(z)
+    end
+
     @testset "REAT load replaces the table" begin
         using ReatImport: parse_reat, load_accommodations!
         snapshot, rows, _ = parse_reat(REAT_SAMPLE)

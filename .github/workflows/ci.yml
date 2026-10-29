@@ -12,7 +12,7 @@ jobs:
 
       - uses: julia-actions/setup-julia@v3
         with:
-          version: '1.12'
+          version: '1.13'
 
       - name: Check formatting (Runic)
         run: |
@@ -24,7 +24,7 @@ jobs:
 
     services:
       postgis:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:18-3.6
         env:
           POSTGRES_DB: viviendas
           POSTGRES_USER: viviendas
@@ -45,7 +45,7 @@ jobs:
 
       - uses: julia-actions/setup-julia@v3
         with:
-          version: '1.12'
+          version: '1.13'
 
       - uses: julia-actions/cache@v3
 

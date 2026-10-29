@@ -49,7 +49,7 @@ module MapController
                 ["Content-Type" => "application/x-www-form-urlencoded"],
                 "data=" * HTTP.escapeuri(query);
                 connect_timeout = 10,
-                readtimeout = 25,
+                request_timeout = 25,
                 retry = false,
             )
             HTTP.Response(
@@ -73,7 +73,7 @@ module MapController
         )
         return Genie.Renderer.Json.json(
             ReportModel.public_geojson(reports; categories = load_categories(), zones = load_zones());
-            headers = Dict("Cache-Control" => "public, max-age=300"),
+            headers = Genie.Renderer.HTTPHeaders(["Cache-Control" => "public, max-age=300"]),
         )
     end
 
