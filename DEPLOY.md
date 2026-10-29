@@ -90,13 +90,16 @@ just deploy        # push, wait for CI, then pull the image on the server and re
 just deploy-build  # fallback: build on the server instead (slow; CI/ghcr.io down)
 ```
 
-To roll back, on the server pin an earlier build and restart:
+Deploys pin the image to the commit (`sha-<commit>`), never `latest`, which is
+just whichever CI build finished last. The running tag is recorded in
+`.deployed-tag` on the server. To roll back, or run any published build:
 
 ```sh
-podman pull ghcr.io/davide-grheco/viviendas:sha-<commit>
-podman tag ghcr.io/davide-grheco/viviendas:sha-<commit> ghcr.io/davide-grheco/viviendas:latest
-podman compose down && podman compose up -d
+just deploy-tag sha-<commit>
 ```
+
+Manual compose commands on the server must pass the tag, or they fall back to
+`latest`: `APP_TAG=$(cat .deployed-tag) podman compose up -d`.
 
 The full database schema lives in `db/init/001_initial.sql`, which the `db`
 container loads automatically when a fresh volume is initialized. To rebuild

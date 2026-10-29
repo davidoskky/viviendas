@@ -19,11 +19,28 @@ fmt:
 
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 
-# `down` before `up` because podman-compose otherwise reuses the old container
-# when the name already exists. Volumes persist. No build on the server.
+# The image is pinned to the commit (`sha-<commit>`), never `latest`: `latest`
+# is whichever CI build finished last, which need not be the commit deployed.
 # Push main, wait for CI to publish its image, then pull it on the server and restart
 deploy: ci-wait
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} pull app && {{compose}} down && {{compose}} up -d'
+    just _run-image "sha-$(git rev-parse --short=7 HEAD)" "$(git rev-parse HEAD)"
+
+# The server's code is not changed, only the app image.
+# Run an already-published image, e.g. to roll back: just deploy-tag sha-a310dfa
+deploy-tag tag:
+    just _run-image {{tag}}
+
+# Pull an image tag on the server and (re)start the stack with it. With a
+# commit, first check the server's checkout is at that commit, so compose and
+# db/init match the image. `down` before `up` because podman-compose otherwise
+# reuses the old container when the name already exists. The deployed tag is
+# recorded in .deployed-tag for manual compose commands (APP_TAG=$(cat .deployed-tag)).
+_run-image tag commit="" down_flags="":
+    ssh {{host}} 'set -e; cd {{dir}} && git pull -q \
+        && { [ -z "{{commit}}" ] || [ "$(git rev-parse HEAD)" = "{{commit}}" ] || { echo "server checkout is not at {{commit}}"; exit 1; }; } \
+        && export APP_TAG={{tag}} \
+        && {{compose}} pull app && {{compose}} down {{down_flags}} && {{compose}} up -d \
+        && echo {{tag}} > .deployed-tag && echo "running ghcr.io/davide-grheco/viviendas:{{tag}}"'
 
 # Slow, and memory-hungry on a small server (Julia precompilation).
 # Fallback when CI or ghcr.io is unavailable: build the image on the server
@@ -36,7 +53,7 @@ deploy-build:
 # DESTRUCTIVE: deploy and recreate the database from db/init/001_initial.sql
 [confirm("This DELETES the production database and sessions on the server. Continue?")]
 reset-db: ci-wait
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} pull app && {{compose}} down -v && {{compose}} up -d'
+    just _run-image "sha-$(git rev-parse --short=7 HEAD)" "$(git rev-parse HEAD)" -v
 
 # Push main and wait until CI has passed and published the image for HEAD
 ci-wait:

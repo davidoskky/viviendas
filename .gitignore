@@ -7,3 +7,4 @@ backup_*.sql
 /tmp/
 /.julia/
 /log/*.log
+.deployed-tag
