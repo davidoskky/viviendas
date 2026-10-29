@@ -5,6 +5,10 @@ FROM julia:1.13
 # this same user — installing as root would leave the depot unreadable here).
 RUN useradd --create-home --uid 1000 app
 ENV JULIA_DEPOT_PATH=/home/app/.julia
+# Precompile for generic x86-64 targets (the set official Julia binaries use),
+# not the build machine's CPU. The image is built in CI and run on the server;
+# with native-only caches the server recompiled every package at startup.
+ENV JULIA_CPU_TARGET="generic;sandybridge,-xsaveopt,clone_all;haswell,-rdrnd,base(1);x86-64-v4,-rdrnd,base(1)"
 
 WORKDIR /app
 RUN chown app:app /app

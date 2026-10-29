@@ -45,7 +45,8 @@ _run-image tag commit="" down_flags="":
     set -euo pipefail
     ssh {{host}} bash -s -- "{{tag}}" "{{commit}}" "{{down_flags}}" <<'EOF'
     set -euo pipefail
-    tag=$1 commit=$2 down_flags=$3
+    # ssh joins arguments into one command line, so empty ones disappear
+    tag=$1 commit=${2:-} down_flags=${3:-}
     repo=ghcr.io/davide-grheco/viviendas
     cd {{dir}}
     git pull -q
@@ -54,9 +55,11 @@ _run-image tag commit="" down_flags="":
     fi
     prev=$(cat .deployed-tag 2>/dev/null || true)
     export APP_TAG=$tag
-    {{compose}} pull app
+    # Pull with podman itself: podman-compose exits 0 even when a pull fails
+    # (e.g. disk full), and `up` would then fall back to building on the server.
+    podman pull -q "$repo:$tag" >/dev/null
     {{compose}} down $down_flags
-    {{compose}} up -d
+    {{compose}} up -d --no-build
     echo "waiting for the app to answer…"
     for _ in $(seq 1 60); do
         running=$(podman inspect -f '{{{{.State.Running}}' viviendas_app_1 2>/dev/null || echo false)
