@@ -90,9 +90,13 @@ A public visitor fills out a form at `/submit`. On submission:
 
 | Field              | Type/Options                                                                   | Notes                        |
 |--------------------|--------------------------------------------------------------------------------|------------------------------|
-| `category`         | `suspected_tourist_flat`, `licensed_tourist_flat`, `empty_flat`, `empty_building`, `other` | Required. Displayed with bilingual labels (see Language section). |
-| `address`          | Free text                                                                      | Required                     |
-| `location` (lat/lon) | Leaflet map picker (v1, required)                                            | User clicks on OSM map to drop a pin; coordinates set automatically. Nominatim address search helps locate the building. Hidden `latitude`/`longitude` fields store the values. A soft warning appears if the pin is placed far outside the comarca. |
+| `report_scope`     | `flat`, `building`, `place`, `zone`                                            | Required. `zone` = an observation about a whole neighbourhood (no point needed). |
+| `category`         | Row of the `categories` table, filtered by scope                               | Required. Labels (gl/es) live in the table. |
+| `zone`             | Row of the `zones` table                                                       | Required for `zone` scope, optional otherwise |
+| `street`, `street_number`, `postal_code` | Text                                                     | Optional; auto-filled from OSM/Nominatim. Number is text (`S/N`, `2-4`). |
+| `floor`, `door`    | Text                                                                           | Flats only               |
+| `location` (lat/lon) | Leaflet map picker                                                           | Required except for `zone` scope. User clicks on OSM map to drop a pin; coordinates set automatically. Nominatim address search helps locate the building. Hidden `latitude`/`longitude` fields store the values. A soft warning appears if the pin is placed far outside the comarca. |
+| `observed_year`    | Integer                                                                        | Optional: since when / when it closed |
 | `description`      | Text                                                                           | Public-facing                |
 | `evidence_url`     | URL                                                                            | Optional                     |
 | `source_type`      | `neighbour_report`, `platform_listing`, `field_observation`, `public_register`, `other` | |
@@ -158,74 +162,20 @@ Use neutral wording in public fields, e.g.:
 
 ---
 
-## Database Schema _(working proposal)_
+## Database Schema
 
-```sql
-CREATE EXTENSION IF NOT EXISTS postgis;
+The schema lives in [`db/init/001_initial.sql`](db/init/001_initial.sql). It was
+shaped by the association's field-mapping sheet (zone · street · number · floor ·
+door · postcode · scope · category · observations). In outline:
 
-CREATE TYPE report_status AS ENUM (
-  'pending',
-  'approved',
-  'rejected',
-  'needs_review'
-);
-
-CREATE TYPE report_category AS ENUM (
-  'suspected_tourist_flat',
-  'licensed_tourist_flat',
-  'empty_flat',
-  'empty_building',
-  'other'
-);
-
-CREATE TABLE users (
-  id UUID PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'admin',
-  created_at TIMESTAMP NOT NULL DEFAULT now()
-);
-
-CREATE TABLE reports (
-  id UUID PRIMARY KEY,
-
-  status report_status NOT NULL DEFAULT 'pending',
-  category report_category NOT NULL,
-
-  address TEXT,
-  geom GEOGRAPHY(POINT, 4326),
-
-  public_description TEXT,
-  internal_notes TEXT,
-
-  source_type TEXT,
-  evidence_url TEXT,
-
-  submitter_email TEXT,
-  submitter_ip_hash TEXT,
-
-  confidence INTEGER CHECK (confidence >= 0 AND confidence <= 100),
-
-  created_at TIMESTAMP NOT NULL DEFAULT now(),
-  updated_at TIMESTAMP NOT NULL DEFAULT now(),
-
-  reviewed_at TIMESTAMP,
-  reviewed_by UUID REFERENCES users(id)
-);
-
-CREATE TABLE report_events (
-  id UUID PRIMARY KEY,
-  report_id UUID NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
-  user_id UUID REFERENCES users(id),
-  event_type TEXT NOT NULL,
-  old_status TEXT,
-  new_status TEXT,
-  note TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT now()
-);
-```
-
-The coding implementation may adjust this schema to match Genie/ORM conventions, but the concepts should remain.
+| Table | Purpose |
+|-------|---------|
+| `reports` | Moderated submissions. `report_scope` is `flat`/`building`/`place`/`zone`; a CHECK requires a point unless the scope is `zone`, which requires a zone instead. |
+| `categories` | The category list as data (slug, gl/es labels, allowed scopes, map colour, order, `active`). Add or retire a category with an INSERT/UPDATE, no code change. |
+| `zones` | Neighbourhoods reports are grouped by; optional polygon for later. |
+| `report_events` | Audit log of status changes and edits. |
+| `registered_accommodations` | Reference copy of Turismo de Galicia's REAT registry, keyed by licence number (`VUT-CO-…`), per monthly snapshot. Not public: owner names appear in it. |
+| `users` | Association staff. |
 
 ---
 
@@ -348,15 +298,8 @@ The application is bilingual: **galego** (default) and **castellano**.
 - The admin UI may use galego only in v1 for simplicity
 - String management: key/value translation files (approach to be finalised during implementation)
 
-Bilingual category labels:
-
-| Enum value              | Galego                            | Castellano                          |
-|-------------------------|-----------------------------------|-------------------------------------|
-| `suspected_tourist_flat`| Piso turístico sen licenza        | Piso turístico sin licencia         |
-| `licensed_tourist_flat` | Piso turístico con licenza        | Piso turístico con licencia         |
-| `empty_flat`            | Piso baleiro                      | Piso vacío                          |
-| `empty_building`        | Edificio baleiro                  | Edificio vacío                      |
-| `other`                 | Outro                             | Otro                                |
+Category labels are stored in both languages in the `categories` table (see
+`db/init/001_initial.sql` for the seeded list), not in the translation files.
 
 ---
 

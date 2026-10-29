@@ -83,6 +83,7 @@ push!(
 
 include(joinpath(@__DIR__, "routes.jl"))
 using UserModel
+using ReportModel  # views call Main.ReportModel helpers (category labels, addresses)
 
 # ── Admin seed ────────────────────────────────────────────────────────────────
 

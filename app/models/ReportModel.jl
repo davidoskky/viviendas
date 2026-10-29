@@ -4,27 +4,100 @@ module ReportModel
     using SearchLight
     using Dates
 
-    export Report, ReportEvent, public_geojson, set_report_status!
+    export Report,
+        ReportEvent,
+        Category,
+        Zone,
+        public_geojson,
+        set_report_status!,
+        load_categories,
+        load_zones,
+        category_label,
+        format_address
 
     const VALID_STATUSES = ["pending", "approved", "rejected", "needs_review"]
-    const VALID_CATEGORIES = [
-        "suspected_tourist_flat",
-        "licensed_tourist_flat",
-        "empty_flat",
-        "empty_building",
-        "community_space",
-        "cultural_point",
-        "other",
-    ]
-    const VALID_SCOPES = ["flat", "building", "place"]
+    const VALID_SCOPES = ["flat", "building", "place", "zone"]
     const VALID_SOURCES =
         ["neighbour_report", "platform_listing", "field_observation", "public_register", "other"]
+
+    # ── Categories and zones ──────────────────────────────────────────────────────
+    # Both are rows in the database (see db/init/001_initial.sql) so the
+    # association can change them without a code change. Tiny tables: they are
+    # simply re-read on every request that needs them.
+
+    struct Category
+        slug::String
+        label_gl::String
+        label_es::String
+        scopes::Vector{String}
+        color::String
+    end
+
+    category_label(c::Category, locale::AbstractString = "gl")::String =
+        locale == "es" ? c.label_es : c.label_gl
+
+    # Label for a category slug, falling back to the slug itself when the category
+    # is unknown (e.g. deleted from the table).
+    function category_label(
+            categories::Vector{Category},
+            slug::AbstractString,
+            locale::AbstractString = "gl",
+        )::String
+        i = findfirst(c -> c.slug == slug, categories)
+        return isnothing(i) ? string(slug) : category_label(categories[i], locale)
+    end
+
+    allows_scope(c::Category, scope::AbstractString) = scope in c.scopes
+
+    struct Zone
+        slug::String
+        name::String
+    end
+
+    function zone_name(zones::Vector{Zone}, slug)::String
+        isnothing(slug) && return ""
+        i = findfirst(z -> z.slug == slug, zones)
+        return isnothing(i) ? string(slug) : zones[i].name
+    end
+
+    # Inactive categories are kept so existing reports still resolve their label;
+    # pass `active_only = true` for anything a user picks from.
+    function load_categories(; active_only::Bool = false)::Vector{Category}
+        df = SearchLight.query(
+            """
+                SELECT slug, label_gl, label_es, array_to_string(scopes, ' ') AS scopes, color
+                FROM categories $(active_only ? "WHERE active" : "")
+                ORDER BY sort_order, slug
+            """
+        )
+        return [
+            Category(
+                string(df[i, :slug]),
+                string(df[i, :label_gl]),
+                string(df[i, :label_es]),
+                split(string(df[i, :scopes])),
+                string(df[i, :color]),
+            ) for i in 1:size(df, 1)
+        ]
+    end
+
+    function load_zones()::Vector{Zone}
+        df = SearchLight.query("SELECT slug, name FROM zones ORDER BY sort_order, name")
+        return [Zone(string(df[i, :slug]), string(df[i, :name])) for i in 1:size(df, 1)]
+    end
+
+    # ── Reports ───────────────────────────────────────────────────────────────────
 
     mutable struct Report <: AbstractModel
         id::DbId
         status::String
         category::String
-        address::Union{String, Nothing}
+        zone::Union{String, Nothing}
+        street::Union{String, Nothing}
+        street_number::Union{String, Nothing}
+        floor::Union{String, Nothing}
+        door::Union{String, Nothing}
+        postal_code::Union{String, Nothing}
         latitude::Union{Float64, Nothing}
         longitude::Union{Float64, Nothing}
         osm_building_id::Union{Int64, Nothing}
@@ -34,11 +107,11 @@ module ReportModel
         evidence_url::Union{String, Nothing}
         submitter_email::Union{String, Nothing}
         submitter_ip_hash::Union{String, Nothing}
-        report_scope::Union{String, Nothing}
-        floor_unit::Union{String, Nothing}
+        report_scope::String
         units_affected::Union{Int, Nothing}
         license_number::Union{String, Nothing}
         months_vacant::Union{Int, Nothing}
+        observed_year::Union{Int, Nothing}
         created_at::DateTime
         updated_at::DateTime
         reviewed_at::Union{DateTime, Nothing}
@@ -48,7 +121,12 @@ module ReportModel
             id = DbId(),
             status = "pending",
             category = "other",
-            address = nothing,
+            zone = nothing,
+            street = nothing,
+            street_number = nothing,
+            floor = nothing,
+            door = nothing,
+            postal_code = nothing,
             latitude = nothing,
             longitude = nothing,
             osm_building_id = nothing,
@@ -58,11 +136,11 @@ module ReportModel
             evidence_url = nothing,
             submitter_email = nothing,
             submitter_ip_hash = nothing,
-            report_scope = nothing,
-            floor_unit = nothing,
+            report_scope = "flat",
             units_affected = nothing,
             license_number = nothing,
             months_vacant = nothing,
+            observed_year = nothing,
             created_at = now(),
             updated_at = now(),
             reviewed_at = nothing,
@@ -71,7 +149,12 @@ module ReportModel
             id,
             status,
             category,
-            address,
+            zone,
+            street,
+            street_number,
+            floor,
+            door,
+            postal_code,
             latitude,
             longitude,
             osm_building_id,
@@ -82,10 +165,10 @@ module ReportModel
             submitter_email,
             submitter_ip_hash,
             report_scope,
-            floor_unit,
             units_affected,
             license_number,
             months_vacant,
+            observed_year,
             created_at,
             updated_at,
             reviewed_at,
@@ -160,34 +243,49 @@ module ReportModel
         return event
     end
 
-    function public_geojson(reports::Vector{Report})::Dict
+    "Street and number as one line, e.g. \"Rúa do Franco 42\"; empty when unknown."
+    function format_address(r::Report)::String
+        return join(filter(!isnothing, [r.street, r.street_number]), " ")
+    end
+
+    # Zone-scope reports have no point, so their geometry is null (valid GeoJSON);
+    # consumers that only draw points skip them. Labels use the default locale (gl)
+    # so the output is deterministic and cacheable.
+    function public_geojson(
+            reports::Vector{Report};
+            categories::Vector{Category} = Category[],
+            zones::Vector{Zone} = Zone[],
+        )::Dict
         features = map(reports) do r
+            has_point = !isnothing(r.latitude) && !isnothing(r.longitude)
+            cat = findfirst(c -> c.slug == r.category, categories)
             Dict(
                 "type" => "Feature",
-                "geometry" => Dict("type" => "Point", "coordinates" => [r.longitude, r.latitude]),
+                "geometry" =>
+                    has_point ?
+                    Dict("type" => "Point", "coordinates" => [r.longitude, r.latitude]) : nothing,
                 "properties" => Dict(
                     "id" => string(r.id),
-                    "scope" => something(r.report_scope, ""),
+                    "scope" => r.report_scope,
                     "category" => r.category,
-                    "label" => category_label(r.category),
-                    "address" => something(r.address, ""),
-                    "floor_unit" => something(r.floor_unit, ""),
+                    "label" => category_label(categories, r.category),
+                    "color" => isnothing(cat) ? "#7f8c8d" : categories[cat].color,
+                    "zone" => something(r.zone, ""),
+                    "zone_name" => zone_name(zones, r.zone),
+                    "address" => format_address(r),
+                    "floor" => something(r.floor, ""),
+                    "door" => something(r.door, ""),
+                    "postal_code" => something(r.postal_code, ""),
                     "units_affected" => r.units_affected,
                     "license_number" => something(r.license_number, ""),
                     "months_vacant" => r.months_vacant,
+                    "observed_year" => r.observed_year,
                     "description" => something(r.public_description, ""),
                     "reviewed_at" => isnothing(r.reviewed_at) ? nothing : string(r.reviewed_at),
                 ),
             )
         end
         return Dict("type" => "FeatureCollection", "features" => features)
-    end
-
-    # Category labels are sourced from the i18n translations (config/locales.jl) so they
-    # stay in sync with the rest of the UI. public_geojson has no request context, so it
-    # uses the default locale (gl) for a deterministic, cacheable output.
-    function category_label(cat::String, locale::AbstractString = "gl")::String
-        return isdefined(Main, :I18n) ? Main.I18n.t("category." * cat, locale) : cat
     end
 
 end

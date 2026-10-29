@@ -8,8 +8,8 @@
 end
 
 @testset "validation enums" begin
-    @test "suspected_tourist_flat" in ReportModel.VALID_CATEGORIES
+    @test "zone" in ReportModel.VALID_SCOPES
     @test "approved" in ReportModel.VALID_STATUSES
     @test "neighbour_report" in ReportModel.VALID_SOURCES
-    @test !("bogus" in ReportModel.VALID_CATEGORIES)
+    @test !("bogus" in ReportModel.VALID_SCOPES)
 end

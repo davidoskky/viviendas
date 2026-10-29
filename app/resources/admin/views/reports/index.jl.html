@@ -11,7 +11,7 @@
 <table>
   <thead>
     <tr>
-      <th>$(Main.I18n.t("admin.col.status"))</th><th>$(Main.I18n.t("admin.col.scope"))</th><th>$(Main.I18n.t("admin.col.category"))</th><th>$(Main.I18n.t("admin.col.address"))</th>
+      <th>$(Main.I18n.t("admin.col.status"))</th><th>$(Main.I18n.t("admin.col.scope"))</th><th>$(Main.I18n.t("admin.col.category"))</th><th>$(Main.I18n.t("admin.col.zone"))</th><th>$(Main.I18n.t("admin.col.address"))</th>
       <th>$(Main.I18n.t("admin.col.date"))</th><th>$(Main.I18n.t("admin.col.source"))</th><th></th>
     </tr>
   </thead>
@@ -19,9 +19,10 @@
     <% join(map(vars(:reports)) do r
       """<tr>
         <td><span class="badge badge-$(r.status)">$(r.status)</span></td>
-        <td>$(isnothing(r.report_scope) ? "—" : Main.ViewHelpers.h(Main.I18n.t("scope." * r.report_scope)))</td>
-        <td>$(Main.ViewHelpers.h(Main.I18n.t("category." * r.category)))</td>
-        <td>$(isnothing(r.address) ? "—" : Main.ViewHelpers.h(r.address))</td>
+        <td>$(Main.ViewHelpers.h(Main.I18n.t("scope." * r.report_scope)))</td>
+        <td>$(Main.ViewHelpers.h(Main.ReportModel.category_label(vars(:categories), r.category, Main.I18n.current_locale())))</td>
+        <td>$(isnothing(r.zone) ? "—" : Main.ViewHelpers.h(Main.ReportModel.zone_name(vars(:zones), r.zone)))</td>
+        <td>$(let a = Main.ReportModel.format_address(r); isempty(a) ? "—" : Main.ViewHelpers.h(a) end)</td>
         <td>$(Main.Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
         <td>$(isnothing(r.source_type) ? "—" : Main.ViewHelpers.h(Main.I18n.t("source." * r.source_type)))</td>
         <td><a href="/admin/reports/$(r.id)">$(Main.I18n.t("admin.action.view"))</a></td>

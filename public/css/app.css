@@ -645,7 +645,16 @@ td a { font-size: 0.85rem; font-weight: 500; }
   /* Stack the address search so the input and button each get full width */
   .address-search-row { flex-direction: column; }
   .address-search-row button { width: 100%; }
+  .address-grid { grid-template-columns: 1fr; }
 }
+
+/* Street / number / postcode (and floor / door) side by side */
+.address-grid {
+  display: grid;
+  grid-template-columns: 3fr 1fr 1fr;
+  gap: 0 0.75rem;
+}
+#field-floor-door { grid-template-columns: 1fr 1fr; }
 
 /* ── Submit map picker ──────────────────────────────────────── */
 .address-search-row {

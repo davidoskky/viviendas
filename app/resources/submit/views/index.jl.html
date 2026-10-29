@@ -13,6 +13,7 @@
             <option value="flat">$(Main.I18n.t("submit.scope.flat"))</option>
             <option value="building">$(Main.I18n.t("submit.scope.building"))</option>
             <option value="place">$(Main.I18n.t("submit.scope.place"))</option>
+            <option value="zone">$(Main.I18n.t("submit.scope.zone"))</option>
         </select>
     </fieldset>
 
@@ -21,18 +22,23 @@
         <label for="category">$(Main.I18n.t("submit.label.category"))</label>
         <select name="category" id="category" required>
             <option value="">$(Main.I18n.t("submit.option.select"))</option>
-            <option value="suspected_tourist_flat" data-scopes="flat building">$(Main.I18n.t("category.suspected_tourist_flat"))</option>
-            <option value="licensed_tourist_flat"  data-scopes="flat building">$(Main.I18n.t("category.licensed_tourist_flat"))</option>
-            <option value="empty_flat"             data-scopes="flat">$(Main.I18n.t("category.empty_flat"))</option>
-            <option value="empty_building"         data-scopes="building">$(Main.I18n.t("category.empty_building"))</option>
-            <option value="community_space"        data-scopes="place">$(Main.I18n.t("category.community_space"))</option>
-            <option value="cultural_point"         data-scopes="place">$(Main.I18n.t("category.cultural_point"))</option>
-            <option value="other"                  data-scopes="flat building place">$(Main.I18n.t("category.other"))</option>
+            <% join(map(vars(:categories)) do c
+              """<option value="$(Main.ViewHelpers.h(c.slug))" data-scopes="$(Main.ViewHelpers.h(join(c.scopes, " ")))">$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</option>"""
+            end, "\n") %>
         </select>
     </fieldset>
 
     <fieldset>
         <legend>$(Main.I18n.t("submit.legend.location"))</legend>
+        <label for="zone" id="label-zone">$(Main.I18n.t("submit.label.zone"))</label>
+        <select name="zone" id="zone">
+            <option value="">$(Main.I18n.t("submit.option.select"))</option>
+            <% join(map(vars(:zones)) do z
+              """<option value="$(Main.ViewHelpers.h(z.slug))">$(Main.ViewHelpers.h(z.name))</option>"""
+            end, "\n") %>
+        </select>
+        <p id="zone_hint" class="hint" style="display:none">$(Main.I18n.t("submit.hint.zone"))</p>
+
         <label for="address_search">$(Main.I18n.t("submit.label.address_search"))</label>
         <div class="address-search-row">
             <input
@@ -49,13 +55,25 @@
         <span id="msg_notfound" style="display:none">$(Main.I18n.t("submit.search.not_found"))</span>
         <span id="msg_error" style="display:none">$(Main.I18n.t("submit.search.error"))</span>
         <div id="map_picker"></div>
-        <label for="address">$(Main.I18n.t("submit.label.address"))</label>
-        <input
-            type="text"
-            name="address"
-            id="address"
-            placeholder='$(Main.I18n.t("submit.placeholder.address"))'
-        />
+        <div id="field-address">
+            <div class="address-grid">
+                <div>
+                    <label for="street">$(Main.I18n.t("submit.label.street"))</label>
+                    <input type="text" name="street" id="street"
+                           placeholder='$(Main.I18n.t("submit.placeholder.street"))' />
+                </div>
+                <div>
+                    <label for="street_number">$(Main.I18n.t("submit.label.street_number"))</label>
+                    <input type="text" name="street_number" id="street_number"
+                           placeholder='$(Main.I18n.t("submit.placeholder.street_number"))' />
+                </div>
+                <div>
+                    <label for="postal_code">$(Main.I18n.t("submit.label.postal_code"))</label>
+                    <input type="text" name="postal_code" id="postal_code" inputmode="numeric"
+                           maxlength="5" placeholder="15702" />
+                </div>
+            </div>
+        </div>
         <input type="hidden" name="latitude" id="latitude" />
         <input type="hidden" name="longitude" id="longitude" />
         <input type="hidden" name="osm_building_id" id="osm_building_id" />
@@ -64,14 +82,17 @@
             $(Main.I18n.t("submit.outside_warning"))
         </p>
 
-        <div id="field-floor-unit" style="display:none">
-            <label for="floor_unit">$(Main.I18n.t("submit.label.floor_unit"))</label>
-            <input
-                type="text"
-                name="floor_unit"
-                id="floor_unit"
-                placeholder='$(Main.I18n.t("submit.placeholder.floor_unit"))'
-            />
+        <div id="field-floor-door" class="address-grid" style="display:none">
+            <div>
+                <label for="floor">$(Main.I18n.t("submit.label.floor"))</label>
+                <input type="text" name="floor" id="floor"
+                       placeholder='$(Main.I18n.t("submit.placeholder.floor"))' />
+            </div>
+            <div>
+                <label for="door">$(Main.I18n.t("submit.label.door"))</label>
+                <input type="text" name="door" id="door"
+                       placeholder='$(Main.I18n.t("submit.placeholder.door"))' />
+            </div>
         </div>
 
         <div id="field-units-affected" style="display:none">
@@ -116,6 +137,16 @@
                 placeholder='$(Main.I18n.t("submit.placeholder.months_vacant"))'
             />
         </div>
+
+        <label for="observed_year">$(Main.I18n.t("submit.label.observed_year"))</label>
+        <input
+            type="number"
+            name="observed_year"
+            id="observed_year"
+            min="1900"
+            max="$(Main.Dates.year(Main.Dates.now()))"
+            placeholder='$(Main.I18n.t("submit.placeholder.observed_year"))'
+        />
 
         <label for="source_type">$(Main.I18n.t("submit.label.source"))</label>
         <select name="source_type" id="source_type">
@@ -169,7 +200,12 @@ function updateScope(scope) {
   function show(id, visible) {
     document.getElementById(id).style.display = visible ? '' : 'none';
   }
-  show('field-floor-unit',    scope === 'flat');
+  // A zone observation needs a zone and no address; the map pin is optional.
+  var isZone = scope === 'zone';
+  document.getElementById('zone').required = isZone;
+  show('zone_hint',            isZone);
+  show('field-address',        !isZone);
+  show('field-floor-door',     scope === 'flat');
   show('field-units-affected', scope === 'building');
   show('field-license-number', scope === 'flat' || scope === 'building');
   show('field-months-vacant',  scope === 'flat' || scope === 'building');

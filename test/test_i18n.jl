@@ -2,8 +2,8 @@
     # Galego (default) vs Castellano
     @test I18n.t("nav.submit", "gl") == "Enviar sinalación"
     @test I18n.t("nav.submit", "es") == "Enviar señalización"
-    @test I18n.t("category.empty_flat", "gl") == "Piso baleiro"
-    @test I18n.t("category.empty_flat", "es") == "Piso vacío"
+    @test I18n.t("scope.zone", "gl") == "Zona"
+    @test I18n.t("submit.label.street", "es") == "Calle"
 end
 
 @testset "I18n.t fallbacks" begin
@@ -17,11 +17,4 @@ end
     gl = keys(I18n.TRANSLATIONS["gl"])
     es = keys(I18n.TRANSLATIONS["es"])
     @test Set(gl) == Set(es)
-end
-
-@testset "category_label delegates to i18n" begin
-    @test ReportModel.category_label("empty_flat", "gl") == "Piso baleiro"
-    @test ReportModel.category_label("empty_flat", "es") == "Piso vacío"
-    # default locale is gl
-    @test ReportModel.category_label("other") == "Outro"
 end

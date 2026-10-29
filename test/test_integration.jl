@@ -55,4 +55,53 @@ else
         # Cleanup
         SearchLight.delete(fetched)
     end
+
+    @testset "categories, zones and location constraint" begin
+        cats = load_categories()
+        @test any(c -> c.slug == "other" && "zone" in c.scopes, cats)
+        zones = load_zones()
+        @test any(z -> z.slug == "zona-vella", zones)
+
+        # Zone observation: zone, no point
+        zr = SearchLight.save!(
+            Report(category = "rent_abuse", report_scope = "zone", zone = "ensanche"),
+        )
+        fetched = SearchLight.findone(Report; id = string(zr.id))
+        @test fetched.report_scope == "zone"
+        @test fetched.zone == "ensanche"
+        @test isnothing(fetched.latitude)
+        SearchLight.delete(fetched)
+
+        # Zone scope without a zone, point scope without coordinates, unknown
+        # category: all rejected by the database
+        @test_throws Exception SearchLight.save!(
+            Report(category = "rent_abuse", report_scope = "zone"),
+        )
+        @test_throws Exception SearchLight.save!(
+            Report(category = "empty_flat", report_scope = "flat"),
+        )
+        @test_throws Exception SearchLight.save!(
+            Report(category = "bogus", report_scope = "flat", latitude = 42.0, longitude = -8.5),
+        )
+    end
+
+    @testset "REAT load replaces the table" begin
+        using ReatImport: parse_reat, load_accommodations!
+        snapshot, rows, _ = parse_reat(REAT_SAMPLE)
+
+        @test load_accommodations!(snapshot, rows) == 2
+        @test load_accommodations!(snapshot, rows[1:1]) == 1  # second load replaces, not appends
+        df = SearchLight.query(
+            """
+                SELECT license_number, snapshot::text AS snapshot, ST_Y(geom::geometry) AS lat
+                FROM registered_accommodations
+            """
+        )
+        @test size(df, 1) == 1
+        @test df[1, :license_number] == "H-CO-002359"
+        @test df[1, :snapshot] == "2026-10-01"
+        @test df[1, :lat] ≈ 42.88121  # geom trigger fired
+
+        SearchLight.query("DELETE FROM registered_accommodations")
+    end
 end

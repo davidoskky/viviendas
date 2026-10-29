@@ -33,5 +33,6 @@ using ReportModel
     include("test_ratelimit.jl")
     include("test_geojson.jl")
     include("test_validation.jl")
+    include("test_reat.jl")
     include("test_integration.jl")  # self-skips without DATABASE_URL
 end

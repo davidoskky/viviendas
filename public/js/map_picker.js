@@ -14,7 +14,9 @@
   const latInput = document.getElementById("latitude");
   const lonInput = document.getElementById("longitude");
   const osmInput = document.getElementById("osm_building_id");
-  const addrInput = document.getElementById("address");
+  const streetInput = document.getElementById("street");
+  const numberInput = document.getElementById("street_number");
+  const postcodeInput = document.getElementById("postal_code");
   const coordsHint = document.getElementById("coords_display");
   const warning = document.getElementById("outside_warning");
 
@@ -86,14 +88,11 @@
               placePin(center.lat, center.lng, feature.properties.id);
               // Auto-fill address from OSM tags if available
               const tags = feature.properties.tags || {};
-              const parts = [
-                tags["addr:street"],
+              fillAddress(
+                tags["addr:street"] || tags["addr:place"],
                 tags["addr:housenumber"],
-                tags["addr:city"] || tags["addr:place"],
-              ].filter(Boolean);
-              if (parts.length > 0 && !addrInput.value) {
-                addrInput.value = parts.join(", ");
-              }
+                tags["addr:postcode"],
+              );
             });
           },
         }).addTo(map);
@@ -103,6 +102,13 @@
 
   map.on("moveend zoomend", loadBuildings);
   loadBuildings();
+
+  // Fill the address fields the user hasn't typed into yet.
+  function fillAddress(street, number, postcode) {
+    if (street && !streetInput.value) streetInput.value = street;
+    if (number && !numberInput.value) numberInput.value = number;
+    if (postcode && !postcodeInput.value) postcodeInput.value = postcode;
+  }
 
   // ── Pin placement ─────────────────────────────────────────────────────────
 
@@ -161,7 +167,7 @@
 
     // Bias search to Santiago de Compostela comarca
     const url =
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1` +
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1` +
       `&viewbox=${COMARCA_BOUNDS[0][1]},${COMARCA_BOUNDS[1][0]},${COMARCA_BOUNDS[1][1]},${COMARCA_BOUNDS[0][0]}` +
       `&bounded=0&q=${encodeURIComponent(q)}`;
 
@@ -180,8 +186,8 @@
         const lng = parseFloat(r.lon);
         map.setView([lat, lng], 18);
         placePin(lat, lng, null);
-        if (!addrInput.value)
-          addrInput.value = r.display_name.split(",").slice(0, 3).join(",");
+        const a = r.address || {};
+        fillAddress(a.road || a.pedestrian || a.square, a.house_number, a.postcode);
         setStatus("", false);
       })
       .catch(() => setStatus(statusMsg("msg_error"), true))

@@ -13,7 +13,7 @@ module MapController
     export index, public_geojson, buildings
 
     function index()
-        return html(:map, :index, layout = :map)
+        return html(:map, :index, layout = :map, categories = load_categories(active_only = true))
     end
 
     # Bounding box of the Santiago comarca. Requests are clamped to this and capped
@@ -64,10 +64,11 @@ module MapController
     end
 
     function public_geojson()
-        all_approved = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
-        reports = filter(r -> !isnothing(r.latitude) && !isnothing(r.longitude), all_approved)
+        # Zone-scope reports are included with a null geometry so uMap/other
+        # consumers can still list them; the point map skips them.
+        reports = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
         return Genie.Renderer.Json.json(
-            ReportModel.public_geojson(reports);
+            ReportModel.public_geojson(reports; categories = load_categories(), zones = load_zones());
             headers = Dict("Cache-Control" => "public, max-age=300"),
         )
     end

@@ -2,15 +2,8 @@ window.addEventListener("load", function () {
   const CENTER = [42.8782, -8.5448];
   const ZOOM = 13;
 
-  const CATEGORIES = {
-    suspected_tourist_flat: { label: "Piso turístico sen licenza", color: "#e74c3c" },
-    licensed_tourist_flat:  { label: "Piso turístico con licenza", color: "#e67e22" },
-    empty_flat:             { label: "Piso baleiro",               color: "#3498db" },
-    empty_building:         { label: "Edificio baleiro",           color: "#8e44ad" },
-    community_space:        { label: "Espazo comunitario",         color: "#27ae60" },
-    cultural_point:         { label: "Punto cultural ou festivo",  color: "#16a085" },
-    other:                  { label: "Outro",                      color: "#7f8c8d" },
-  };
+  // Categories (and their labels/colours) come from the database: the filter
+  // buttons are rendered server-side and each feature carries label + color.
 
   function esc(s) {
     return String(s)
@@ -32,7 +25,9 @@ window.addEventListener("load", function () {
 
   let allFeatures = [];
   const layerGroup = L.layerGroup().addTo(map);
-  const activeCategories = new Set(Object.keys(CATEGORIES));
+  const activeCategories = new Set(
+    Array.from(document.querySelectorAll(".map-filter-btn"), (b) => b.dataset.category)
+  );
 
   function renderMarkers() {
     layerGroup.clearLayers();
@@ -42,7 +37,7 @@ window.addEventListener("load", function () {
 
     visible.forEach((f) => {
       const [lng, lat] = f.geometry.coordinates;
-      const cat = CATEGORIES[f.properties.category] || CATEGORIES.other;
+      const cat = { label: f.properties.label, color: f.properties.color || "#7f8c8d" };
       const m = L.circleMarker([lat, lng], {
         radius: 8,
         fillColor: cat.color,
@@ -60,8 +55,11 @@ window.addEventListener("load", function () {
         popup += `<div style="margin-top:5px;font-size:.85rem;color:#444">${esc(p.address)}</div>`;
       if (p.description)
         popup += `<div style="margin-top:4px;font-size:.82rem;color:#555;font-style:italic">${esc(p.description)}</div>`;
-      if (p.floor_unit)
-        popup += `<div style="margin-top:4px;font-size:.82rem;color:#555">${esc(p.floor_unit)}</div>`;
+      const unit = [p.floor, p.door].filter(Boolean).join(" ");
+      if (unit)
+        popup += `<div style="margin-top:4px;font-size:.82rem;color:#555">${esc(unit)}</div>`;
+      if (p.zone_name)
+        popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">${esc(p.zone_name)}</div>`;
       if (p.license_number)
         popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">Licenza: <strong>${esc(p.license_number)}</strong></div>`;
       if (p.units_affected)

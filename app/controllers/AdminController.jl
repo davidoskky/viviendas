@@ -124,6 +124,8 @@ module AdminController
             :admin,
             "reports/index";
             reports = report_list,
+            categories = load_categories(),
+            zones = load_zones(),
             filter = status_filter,
             current_role = isnothing(u) ? "" : u.role,
             page = page,
@@ -143,7 +145,16 @@ module AdminController
         )
 
         u = current_user()
-        return html(:admin, "reports/show"; report, events, error, current_role = isnothing(u) ? "" : u.role)
+        return html(
+            :admin,
+            "reports/show";
+            report,
+            events,
+            error,
+            categories = load_categories(),
+            zones = load_zones(),
+            current_role = isnothing(u) ? "" : u.role,
+        )
     end
 
     function report_detail()
@@ -218,11 +229,19 @@ module AdminController
         report = find_report(id)
         isnothing(report) && return html("Not found"; status = 404)
 
+        # category and scope are NOT NULL: an empty value leaves them unchanged.
+        for key in (:category, :report_scope)
+            val = strip(postpayload(key, ""))
+            isempty(val) || setproperty!(report, key, String(val))
+        end
+
         for (field, key) in [
-                (:category, :category),
-                (:report_scope, :report_scope),
-                (:address, :address),
-                (:floor_unit, :floor_unit),
+                (:zone, :zone),
+                (:street, :street),
+                (:street_number, :street_number),
+                (:floor, :floor),
+                (:door, :door),
+                (:postal_code, :postal_code),
                 (:license_number, :license_number),
                 (:public_description, :public_description),
                 (:internal_notes, :internal_notes),
@@ -241,6 +260,16 @@ module AdminController
         lon_str = postpayload(:longitude, "")
         ua_str = postpayload(:units_affected, "")
         mv_str = postpayload(:months_vacant, "")
+        oy_str = postpayload(:observed_year, nothing)
+        if !isnothing(oy_str)
+            # Clearing the field clears the year; an unparseable value is ignored.
+            if isempty(strip(oy_str))
+                report.observed_year = nothing
+            else
+                oy = tryparse(Int, oy_str)
+                isnothing(oy) || (report.observed_year = oy)
+            end
+        end
         if !isempty(lat_str)
             lat = tryparse(Float64, lat_str)
             isnothing(lat) || (report.latitude = lat)

@@ -10,13 +10,19 @@
       <dt>$(Main.I18n.t("admin.detail.status"))</dt>
       <dd><span class="badge badge-$(vars(:report).status)">$(vars(:report).status)</span></dd>
       <dt>$(Main.I18n.t("admin.detail.scope"))</dt>
-      <dd>$(isnothing(vars(:report).report_scope) ? "—" : Main.ViewHelpers.h(Main.I18n.t("scope." * vars(:report).report_scope)))</dd>
+      <dd>$(Main.ViewHelpers.h(Main.I18n.t("scope." * vars(:report).report_scope)))</dd>
       <dt>$(Main.I18n.t("admin.detail.category"))</dt>
-      <dd>$(Main.ViewHelpers.h(Main.I18n.t("category." * vars(:report).category)))</dd>
+      <dd>$(Main.ViewHelpers.h(Main.ReportModel.category_label(vars(:categories), vars(:report).category, Main.I18n.current_locale())))</dd>
+      <dt>$(Main.I18n.t("admin.detail.zone"))</dt>
+      <dd>$(isnothing(vars(:report).zone) ? "—" : Main.ViewHelpers.h(Main.ReportModel.zone_name(vars(:zones), vars(:report).zone)))</dd>
       <dt>$(Main.I18n.t("admin.detail.address"))</dt>
-      <dd>$(isnothing(vars(:report).address) ? "—" : Main.ViewHelpers.h(vars(:report).address))</dd>
-      <dt>$(Main.I18n.t("admin.detail.floor_unit"))</dt>
-      <dd>$(isnothing(vars(:report).floor_unit) ? "—" : Main.ViewHelpers.h(vars(:report).floor_unit))</dd>
+      <dd>$(let a = Main.ReportModel.format_address(vars(:report)); isempty(a) ? "—" : Main.ViewHelpers.h(a) end)</dd>
+      <dt>$(Main.I18n.t("admin.detail.floor_door"))</dt>
+      <dd>$(let u = join(filter(!isnothing, [vars(:report).floor, vars(:report).door]), " "); isempty(u) ? "—" : Main.ViewHelpers.h(u) end)</dd>
+      <dt>$(Main.I18n.t("admin.detail.postal_code"))</dt>
+      <dd>$(isnothing(vars(:report).postal_code) ? "—" : Main.ViewHelpers.h(vars(:report).postal_code))</dd>
+      <dt>$(Main.I18n.t("admin.detail.observed_year"))</dt>
+      <dd>$(something(vars(:report).observed_year, "—"))</dd>
       <dt>$(Main.I18n.t("admin.detail.units_affected"))</dt>
       <dd>$(isnothing(vars(:report).units_affected) ? "—" : string(vars(:report).units_affected))</dd>
       <dt>$(Main.I18n.t("admin.detail.license_number"))</dt>
@@ -93,27 +99,59 @@
 
       <label for="report_scope">$(Main.I18n.t("admin.detail.scope"))</label>
       <select name="report_scope" id="report_scope">
-        <% join(map([("flat","scope.flat"),("building","scope.building"),("place","scope.place")]) do (v,k)
-          sel = (!isnothing(vars(:report).report_scope) && vars(:report).report_scope == v) ? " selected" : ""
-          """<option value="$v"$sel>$(Main.ViewHelpers.h(Main.I18n.t(k)))</option>"""
+        <% join(map(Main.ReportModel.VALID_SCOPES) do v
+          sel = vars(:report).report_scope == v ? " selected" : ""
+          """<option value="$v"$sel>$(Main.ViewHelpers.h(Main.I18n.t("scope." * v)))</option>"""
         end, "\n") %>
       </select>
 
       <label for="category">$(Main.I18n.t("admin.detail.category"))</label>
       <select name="category" id="category">
-        <% join(map(["suspected_tourist_flat","licensed_tourist_flat","empty_flat","empty_building","community_space","cultural_point","other"]) do c
-          sel = vars(:report).category == c ? " selected" : ""
-          """<option value="$c"$sel>$(Main.ViewHelpers.h(Main.I18n.t("category." * c)))</option>"""
+        <% join(map(vars(:categories)) do c
+          sel = vars(:report).category == c.slug ? " selected" : ""
+          """<option value="$(Main.ViewHelpers.h(c.slug))"$sel>$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</option>"""
         end, "\n") %>
       </select>
 
-      <label for="address">$(Main.I18n.t("admin.detail.address"))</label>
-      <input type="text" name="address" id="address"
-             value="$(Main.ViewHelpers.h(vars(:report).address))" />
+      <label for="zone">$(Main.I18n.t("admin.detail.zone"))</label>
+      <select name="zone" id="zone">
+        <option value="">—</option>
+        <% join(map(vars(:zones)) do z
+          sel = vars(:report).zone == z.slug ? " selected" : ""
+          """<option value="$(Main.ViewHelpers.h(z.slug))"$sel>$(Main.ViewHelpers.h(z.name))</option>"""
+        end, "\n") %>
+      </select>
 
-      <label for="floor_unit">$(Main.I18n.t("admin.detail.floor_unit"))</label>
-      <input type="text" name="floor_unit" id="floor_unit"
-             value="$(Main.ViewHelpers.h(vars(:report).floor_unit))" />
+      <label for="street">$(Main.I18n.t("admin.detail.street"))</label>
+      <input type="text" name="street" id="street"
+             value="$(Main.ViewHelpers.h(vars(:report).street))" />
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:0.75rem">
+        <div>
+          <label for="street_number">$(Main.I18n.t("admin.detail.street_number"))</label>
+          <input type="text" name="street_number" id="street_number"
+                 value="$(Main.ViewHelpers.h(vars(:report).street_number))" />
+        </div>
+        <div>
+          <label for="floor">$(Main.I18n.t("admin.detail.floor"))</label>
+          <input type="text" name="floor" id="floor"
+                 value="$(Main.ViewHelpers.h(vars(:report).floor))" />
+        </div>
+        <div>
+          <label for="door">$(Main.I18n.t("admin.detail.door"))</label>
+          <input type="text" name="door" id="door"
+                 value="$(Main.ViewHelpers.h(vars(:report).door))" />
+        </div>
+        <div>
+          <label for="postal_code">$(Main.I18n.t("admin.detail.postal_code"))</label>
+          <input type="text" name="postal_code" id="postal_code"
+                 value="$(Main.ViewHelpers.h(vars(:report).postal_code))" />
+        </div>
+      </div>
+
+      <label for="observed_year">$(Main.I18n.t("admin.detail.observed_year"))</label>
+      <input type="number" name="observed_year" id="observed_year" min="1900"
+             value='$(isnothing(vars(:report).observed_year) ? "" : string(vars(:report).observed_year))' />
 
       <label for="units_affected">$(Main.I18n.t("admin.detail.units_affected"))</label>
       <input type="number" name="units_affected" id="units_affected" min="1"

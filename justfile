@@ -59,6 +59,10 @@ backup:
     ssh {{host}} "cd {{dir}} && {{compose}} exec -T db pg_dump -U viviendas viviendas" > "$file"
     echo "Saved $file ($(du -h "$file" | cut -f1))"
 
+# Refresh the REAT registry copy from Turismo de Galicia (published monthly)
+import-reat:
+    ssh {{host}} 'cd {{dir}} && {{compose}} exec -T app julia --project scripts/import_reat.jl'
+
 # Open an interactive psql shell on the production database
 psql:
     ssh -t {{host}} 'cd {{dir}} && {{compose}} exec db psql -U viviendas -d viviendas'
