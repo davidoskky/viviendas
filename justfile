@@ -26,6 +26,14 @@ deploy:
     git push
     ssh {{host}} 'cd {{dir}} && git pull && {{compose}} down && {{compose}} up --build -d'
 
+# DESTRUCTIVE: deploy and recreate the database from db/init/001_initial.sql.
+# The init SQL only runs on an empty volume, so a schema rewrite needs this.
+# Deletes all reports, users and sessions; the admin is re-seeded from .env.
+[confirm("This DELETES the production database and sessions on the server. Continue?")]
+reset-db:
+    git push
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} down -v && {{compose}} up --build -d'
+
 # Pull latest code on server and restart without rebuilding (fast, for config/env changes)
 update:
     ssh {{host}} 'cd {{dir}} && git pull && {{compose}} restart app'

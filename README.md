@@ -77,6 +77,10 @@ To change the schema on a running deployment:
 2. **Also fold the same change into `db/init/001_initial.sql`** so fresh installs
    (CI, new servers) stay correct. There is no separate migrations directory.
 
+While a deployment holds no data worth keeping, `just reset-db` is the shortcut:
+it wipes the database volume and redeploys, so `001_initial.sql` runs again.
+It asks for confirmation and deletes everything, including users and sessions.
+
 ## More docs
 
 - [`PROJECT.md`](PROJECT.md) — architecture, roles, moderation workflow, schema reference

@@ -64,9 +64,13 @@ module MapController
     end
 
     function public_geojson()
-        # Zone-scope reports are included with a null geometry so uMap/other
-        # consumers can still list them; the point map skips them.
-        reports = SearchLight.find(Report, SQLWhereExpression("status = ?", "approved"))
+        # Point features only. Zone-scope reports have no point yet, and uMap
+        # (tested with 3.8.1) drops null-geometry features with an error popup
+        # for map editors. They can return as polygons once zones have outlines.
+        reports = filter(
+            r -> !isnothing(r.latitude) && !isnothing(r.longitude),
+            SearchLight.find(Report, SQLWhereExpression("status = ?", "approved")),
+        )
         return Genie.Renderer.Json.json(
             ReportModel.public_geojson(reports; categories = load_categories(), zones = load_zones());
             headers = Dict("Cache-Control" => "public, max-age=300"),

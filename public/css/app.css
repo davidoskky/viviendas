@@ -638,6 +638,16 @@ td a { font-size: 0.85rem; font-weight: 500; }
   box-shadow: none;
 }
 
+/* Street / number / postcode (and floor / door) side by side; must precede
+   the phone media query below, which stacks the address fields. Floor and
+   door are short enough to stay paired on phones. */
+.address-grid {
+  display: grid;
+  grid-template-columns: 3fr 1fr 1fr;
+  gap: 0 0.75rem;
+}
+#field-floor-door { grid-template-columns: 1fr 1fr; }
+
 @media (max-width: 640px) {
   .map-page-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-bottom: 0.25rem; }
   .map-cta-btn { align-self: stretch; text-align: center; }
@@ -647,14 +657,6 @@ td a { font-size: 0.85rem; font-weight: 500; }
   .address-search-row button { width: 100%; }
   .address-grid { grid-template-columns: 1fr; }
 }
-
-/* Street / number / postcode (and floor / door) side by side */
-.address-grid {
-  display: grid;
-  grid-template-columns: 3fr 1fr 1fr;
-  gap: 0 0.75rem;
-}
-#field-floor-door { grid-template-columns: 1fr 1fr; }
 
 /* ── Submit map picker ──────────────────────────────────────── */
 .address-search-row {
