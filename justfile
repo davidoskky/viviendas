@@ -19,20 +19,44 @@ fmt:
 
 # ── Deploy ─────────────────────────────────────────────────────────────────────
 
-# Push local commits, pull on server, rebuild image, restart (full update)
-# `down` before `up --build` because podman-compose otherwise reuses the old
-# container (and stale code) when the name already exists. Volumes persist.
-deploy:
+# `down` before `up` because podman-compose otherwise reuses the old container
+# when the name already exists. Volumes persist. No build on the server.
+# Push main, wait for CI to publish its image, then pull it on the server and restart
+deploy: ci-wait
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} pull app && {{compose}} down && {{compose}} up -d'
+
+# Slow, and memory-hungry on a small server (Julia precompilation).
+# Fallback when CI or ghcr.io is unavailable: build the image on the server
+deploy-build:
     git push
     ssh {{host}} 'cd {{dir}} && git pull && {{compose}} down && {{compose}} up --build -d'
 
-# DESTRUCTIVE: deploy and recreate the database from db/init/001_initial.sql.
 # The init SQL only runs on an empty volume, so a schema rewrite needs this.
 # Deletes all reports, users and sessions; the admin is re-seeded from .env.
+# DESTRUCTIVE: deploy and recreate the database from db/init/001_initial.sql
 [confirm("This DELETES the production database and sessions on the server. Continue?")]
-reset-db:
+reset-db: ci-wait
+    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} pull app && {{compose}} down -v && {{compose}} up -d'
+
+# Push main and wait until CI has passed and published the image for HEAD
+ci-wait:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    [ "$branch" = main ] || { echo "Deploys are built from main (you are on $branch)"; exit 1; }
     git push
-    ssh {{host}} 'cd {{dir}} && git pull && {{compose}} down -v && {{compose}} up --build -d'
+    sha=$(git rev-parse HEAD)
+    echo "Waiting for CI on ${sha:0:7} (tests, then image build)…"
+    id=""
+    for _ in $(seq 1 24); do
+        id=$(gh run list --workflow ci.yml --commit "$sha" --event push --json databaseId -q '.[0].databaseId')
+        [ -n "$id" ] && break
+        sleep 5
+    done
+    [ -n "$id" ] || { echo "No CI run found for ${sha:0:7}"; exit 1; }
+    gh run watch "$id" --exit-status --interval 15 > /dev/null ||
+        { echo "CI failed for ${sha:0:7}: gh run view $id --log-failed"; exit 1; }
+    echo "CI passed; image ghcr.io/davide-grheco/viviendas:sha-${sha:0:7} published"
 
 # Pull latest code on server and restart without rebuilding (fast, for config/env changes)
 update:

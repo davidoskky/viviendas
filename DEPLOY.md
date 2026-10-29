@@ -33,6 +33,20 @@ Edit `.env` and fill in every value:
 
 The `DATABASE_URL` line in `.env.example` is for local development only; remove it or leave it commented in production.
 
+### 2b. Log in to the image registry (once)
+
+CI publishes the app image to `ghcr.io/davide-grheco/viviendas`, a private
+package, so the server needs read access. Create a **classic** personal access
+token at <https://github.com/settings/tokens> with only the `read:packages`
+scope, then on the server:
+
+```sh
+podman login ghcr.io -u davide-grheco --authfile ~/.config/containers/auth.json
+```
+
+and paste the token as the password. The explicit `--authfile` keeps the login
+across reboots; podman's default location is a tmpfs.
+
 ### 3. Start the stack
 
 ```sh
@@ -64,10 +78,24 @@ Log in as admin, go to **Admin → Utentes → Novo utente**. Staff members can 
 
 ## Updates
 
+Images are built by CI, not on the server. Every push to `main` runs the
+format and test jobs, and if they pass, the `image` job publishes
+`ghcr.io/davide-grheco/viviendas:latest` and `:sha-<commit>`. It keeps the
+5 most recent versions.
+
+From a local checkout on `main`:
+
 ```sh
-git pull
-docker compose --profile production build app
-docker compose --profile production up -d app
+just deploy        # push, wait for CI, then pull the image on the server and restart
+just deploy-build  # fallback: build on the server instead (slow; CI/ghcr.io down)
+```
+
+To roll back, on the server pin an earlier build and restart:
+
+```sh
+podman pull ghcr.io/davide-grheco/viviendas:sha-<commit>
+podman tag ghcr.io/davide-grheco/viviendas:sha-<commit> ghcr.io/davide-grheco/viviendas:latest
+podman compose down && podman compose up -d
 ```
 
 The full database schema lives in `db/init/001_initial.sql`, which the `db`

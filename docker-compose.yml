@@ -18,6 +18,9 @@ services:
       retries: 5
 
   app:
+    # Published by CI on every push to main (`just deploy` pulls it).
+    # `build: .` stays for local development and `just deploy-build`.
+    image: ghcr.io/davide-grheco/viviendas:latest
     build: .
     restart: unless-stopped
     depends_on:

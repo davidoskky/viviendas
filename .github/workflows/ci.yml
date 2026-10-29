@@ -62,3 +62,55 @@ jobs:
 
       - name: Run tests
         run: julia --project test/runtests.jl
+
+  # Build the production image and publish it to ghcr.io, so the server pulls a
+  # tested image instead of building one (`just deploy`). Main branch only, and
+  # only once formatting and tests have passed.
+  image:
+    needs: [format, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags: `latest` plus `sha-<short sha>` to identify or roll back a build.
+      # The labels link the package to this repo, so it inherits its access.
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      # Layer cache in GitHub Actions: a push that only changes app code reuses
+      # the dependency install and precompile layers.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The image is ~1.8 GB. Keep only recent builds so storage stays small if
+      # GitHub ever starts billing ghcr.io.
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ github.event.repository.name }}
+          package-type: container
+          min-versions-to-keep: 5
