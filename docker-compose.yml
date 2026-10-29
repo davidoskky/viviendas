@@ -1,7 +1,9 @@
 services:
   db:
     image: docker.io/postgis/postgis:18-3.6
-    restart: unless-stopped
+    # `always`, not `unless-stopped`: rootless podman's boot service
+    # (podman-restart.service) only restarts containers with policy `always`.
+    restart: always
     environment:
       POSTGRES_DB: viviendas
       POSTGRES_USER: viviendas
@@ -23,7 +25,7 @@ services:
     # `build: .` stays for local development and `just deploy-build`.
     image: ghcr.io/davide-grheco/viviendas:${APP_TAG:-latest}
     build: .
-    restart: unless-stopped
+    restart: always
     depends_on:
       db:
         condition: service_healthy

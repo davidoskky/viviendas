@@ -1,5 +1,7 @@
 # Server to deploy to. Override on the command line: just host=user@myserver deploy
-host    := "asclepius"
+# The app runs as the dedicated `viviendas` user: no sudo, lingering enabled so
+# its rootless containers start at boot (podman-restart.service).
+host    := "viviendas@asclepius"
 # Path on the server where the repo lives (home dir — no sudo needed)
 dir     := "~/viviendas"
 # Git remote
