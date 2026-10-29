@@ -30,17 +30,52 @@ deploy: ci-wait
 deploy-tag tag:
     just _run-image {{tag}}
 
-# Pull an image tag on the server and (re)start the stack with it. With a
-# commit, first check the server's checkout is at that commit, so compose and
-# db/init match the image. `down` before `up` because podman-compose otherwise
-# reuses the old container when the name already exists. The deployed tag is
-# recorded in .deployed-tag for manual compose commands (APP_TAG=$(cat .deployed-tag)).
+# Pull an image tag on the server and replace the running stack with it.
+# - With a commit, first check the server's checkout is at that commit, so the
+#   compose file and db/init match the image.
+# - `down` before `up` because podman-compose otherwise reuses the old container.
+# - podman-compose exits 0 even when a container fails to start, so success
+#   means the app answers HTTP; otherwise print its logs and fail.
+# - Then keep only this image and the previous one (layers are shared, but
+#   every deploy pulls a new sha- tag and the disk is small).
+# The deployed tag is recorded in .deployed-tag for manual compose commands
+# (APP_TAG=$(cat .deployed-tag) podman compose ...).
 _run-image tag commit="" down_flags="":
-    ssh {{host}} 'set -e; cd {{dir}} && git pull -q \
-        && { [ -z "{{commit}}" ] || [ "$(git rev-parse HEAD)" = "{{commit}}" ] || { echo "server checkout is not at {{commit}}"; exit 1; }; } \
-        && export APP_TAG={{tag}} \
-        && {{compose}} pull app && {{compose}} down {{down_flags}} && {{compose}} up -d \
-        && echo {{tag}} > .deployed-tag && echo "running ghcr.io/davide-grheco/viviendas:{{tag}}"'
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ssh {{host}} bash -s -- "{{tag}}" "{{commit}}" "{{down_flags}}" <<'EOF'
+    set -euo pipefail
+    tag=$1 commit=$2 down_flags=$3
+    repo=ghcr.io/davide-grheco/viviendas
+    cd {{dir}}
+    git pull -q
+    if [ -n "$commit" ] && [ "$(git rev-parse HEAD)" != "$commit" ]; then
+        echo "server checkout is at $(git rev-parse --short HEAD), not ${commit:0:7}"; exit 1
+    fi
+    prev=$(cat .deployed-tag 2>/dev/null || true)
+    export APP_TAG=$tag
+    {{compose}} pull app
+    {{compose}} down $down_flags
+    {{compose}} up -d
+    echo "waiting for the app to answer…"
+    for _ in $(seq 1 60); do
+        running=$(podman inspect -f '{{{{.State.Running}}' viviendas_app_1 2>/dev/null || echo false)
+        if [ "$running" = true ] && curl -fsS -o /dev/null http://localhost:8000/map; then
+            echo "$tag" > .deployed-tag
+            echo "running $repo:$tag"
+            podman images --format '{{{{.Repository}}:{{{{.Tag}}' "$repo" |
+                grep -vxF -e "$repo:$tag" -e "$repo:${prev:-none}" |
+                xargs -r podman rmi >/dev/null 2>&1 || true
+            podman image prune -f >/dev/null
+            df -h / | awk 'NR==2 {print "disk: " $4 " free"}'
+            exit 0
+        fi
+        sleep 5
+    done
+    echo "app did not answer within 5 minutes; last log lines:"
+    {{compose}} logs --tail 40 app
+    exit 1
+    EOF
 
 # Slow, and memory-hungry on a small server (Julia precompilation).
 # Fallback when CI or ghcr.io is unavailable: build the image on the server
