@@ -10,10 +10,12 @@ module ReatImport
     # numbers are not, coordinates use a decimal comma ("-8,54352").
 
     using Dates
+    using HTTP
+    using JSON3
     using SearchLight
     using SearchLightPostgreSQL: LibPQ
 
-    export REAT_URL, Accommodation, parse_reat, load_accommodations!
+    export REAT_URL, Accommodation, parse_reat, load_accommodations!, geocode_missing!
 
     const REAT_URL = "https://descargascdn.xunta.gal/interno/smarxa/reat_directorio-alojamientos_esp.csv"
 
@@ -165,6 +167,145 @@ module ReatImport
             rethrow()
         end
         return length(rows)
+    end
+
+    # ── Geocoding ─────────────────────────────────────────────────────────────
+    # The REAT has no coordinates for VUTs, so their addresses are geocoded
+    # with Photon (OpenStreetMap data), the best of the geocoders compared on
+    # these addresses. Results go to `accommodation_positions`, which imports
+    # never replace: an address is geocoded again only when the REAT changes
+    # it, and a position set by staff (source 'manual') is never touched.
+
+    const PHOTON_URL = "https://photon.komoot.io/api/"
+    const USER_AGENT = "viviendas (+https://github.com/davide-grheco/viviendas)"
+    # Generous box around the municipality; a result outside it is a wrong match.
+    const SANTIAGO_BBOX = (lat = (42.78, 42.98), lon = (-8.68, -8.4))
+
+    in_santiago(lat, lon) =
+        SANTIAGO_BBOX.lat[1] <= lat <= SANTIAGO_BBOX.lat[2] &&
+        SANTIAGO_BBOX.lon[1] <= lon <= SANTIAGO_BBOX.lon[2]
+
+    """
+        parse_street(address) -> (street, number)
+
+    Pull street and house number out of a REAT address, dropping floor, door
+    and block: "CALLE PELAMIOS, Nº 16 -, PISO 1º LETRA F" → ("CALLE PELAMIOS", "16").
+    Either part is `nothing` when missing (rural entries are often just "Nº 9").
+    """
+    function parse_street(address::Union{AbstractString, Nothing})
+        isnothing(address) && return (nothing, nothing)
+        s = replace(strip(address), r"\s+" => " ")
+        s = first(split(s, r",?\s*\b(PISO|PLANTA|LETRA|PUERTA|ESC\.?|ESCALERA)\b"))
+        s = replace(s, r"\bBLOQUE\s+\S+" => "", r"^R/\s*" => "RUA ")
+        m = match(r"^(.*?)[,\s]*N[ºo°]\.?\s*([0-9]+)", s)
+        if isnothing(m)
+            m = match(r"^(.*?)[,\s]+([0-9]+)\b", s)
+        end
+        street, number = isnothing(m) ? (s, nothing) : (m[1], m[2])
+        street = strip(street, [' ', ',', '-'])
+        return (isempty(street) ? nothing : String(street), number)
+    end
+
+    # Parish names come as "SABUGUEIRA (SAN PAIO)": keep the place name.
+    place_name(s) = isnothing(s) ? nothing : String(strip(first(split(s, '('))))
+
+    """
+        geocode_query(a) -> String or nothing
+
+    Free-text Photon query for an accommodation: street and number if the
+    address has a street, otherwise the hamlet or parish with the number.
+    """
+    function geocode_query(a::Accommodation)
+        street, number = parse_street(a.address)
+        place = something(street, place_name(a.locality), place_name(a.parish), Some(nothing))
+        isnothing(place) && return nothing
+        head = join(filter(!isnothing, [place, number]), " ")
+        tail = join(filter(!isnothing, [a.postal_code, "Santiago de Compostela"]), " ")
+        return "$head, $tail"
+    end
+
+    """
+        parse_photon(body) -> (lat, lon, accuracy) or nothing
+
+    Read Photon's GeoJSON answer. A hit outside Santiago counts as no hit;
+    a hit without a house number is only 'approximate'.
+    """
+    function parse_photon(body::AbstractString)
+        features = get(JSON3.read(body), :features, [])
+        isempty(features) && return nothing
+        f = features[1]
+        lon, lat = Float64.(f.geometry.coordinates)
+        in_santiago(lat, lon) || return nothing
+        accuracy = haskey(f.properties, :housenumber) ? "house" : "approximate"
+        return (lat, lon, accuracy)
+    end
+
+    function photon_geocode(query::AbstractString)
+        url = PHOTON_URL * "?" * HTTP.escapeuri(["q" => query, "limit" => "1", "lat" => "42.878", "lon" => "-8.544"])
+        resp = HTTP.get(url, ["User-Agent" => USER_AGENT]; connect_timeout = 15, request_timeout = 30)
+        return parse_photon(String(resp.body))
+    end
+
+    """
+        needs_geocoding(a, existing) -> Bool
+
+    `existing` is the stored position as (source, geocoded_address), or
+    `nothing`. Entries the REAT already places, manual positions, and addresses
+    geocoded before (hit or miss) are skipped.
+    """
+    function needs_geocoding(a::Accommodation, existing)
+        isnothing(a.latitude) || return false
+        isnothing(existing) && return true
+        source, geocoded_address = existing
+        return source != "manual" && geocoded_address != a.address
+    end
+
+    """
+        geocode_missing!(rows; geocode = photon_geocode, pause = 1.0) -> counts
+
+    Geocode the entries that need it and store the results, at most one
+    request per `pause` seconds (Photon's fair-use limit). Returns a
+    NamedTuple of counts for the import log.
+    """
+    function geocode_missing!(rows::Vector{Accommodation}; geocode = photon_geocode, pause = 1.0)
+        conn = SearchLight.connection()
+        res = LibPQ.execute(conn, "SELECT license_number, source, geocoded_address FROM accommodation_positions")
+        existing = Dict(
+            res[i, 1] => (res[i, 2], coalesce(res[i, 3], nothing)) for i in 1:LibPQ.num_rows(res)
+        )
+        # The WHERE keeps a manual position even if staff set one mid-import.
+        stmt = LibPQ.prepare(
+            conn, """
+            INSERT INTO accommodation_positions
+              (license_number, source, accuracy, latitude, longitude, geocoded_address)
+            VALUES (\$1, 'photon', \$2, \$3, \$4, \$5)
+            ON CONFLICT (license_number) DO UPDATE SET
+              accuracy = EXCLUDED.accuracy, latitude = EXCLUDED.latitude,
+              longitude = EXCLUDED.longitude, geocoded_address = EXCLUDED.geocoded_address
+            WHERE accommodation_positions.source <> 'manual'
+            """
+        )
+        todo = filter(a -> needs_geocoding(a, get(existing, a.license_number, nothing)), rows)
+        counts = Dict("house" => 0, "approximate" => 0, "none" => 0, "failed" => 0)
+        for (i, a) in enumerate(todo)
+            i > 1 && sleep(pause)
+            query = geocode_query(a)
+            hit = try
+                isnothing(query) ? nothing : geocode(query)
+            catch ex
+                # A network error is not a miss: store nothing, retry next import.
+                @warn "Geocoding failed" a.license_number query exception = ex
+                counts["failed"] += 1
+                continue
+            end
+            lat, lon, accuracy = something(hit, (missing, missing, "none"))
+            counts[accuracy] += 1
+            LibPQ.execute(stmt, [a.license_number, accuracy, lat, lon, something(a.address, missing)])
+        end
+        return (
+            geocoded = length(todo), house = counts["house"], approximate = counts["approximate"],
+            not_found = counts["none"], failed = counts["failed"],
+        )
     end
 
 end

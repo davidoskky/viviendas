@@ -18,7 +18,7 @@
       <dt>$(Main.I18n.t("admin.detail.address"))</dt>
       <dd>$(let a = Main.ReportModel.format_address(vars(:report)); isempty(a) ? "—" : Main.ViewHelpers.h(a) end)</dd>
       <dt>$(Main.I18n.t("admin.detail.floor_door"))</dt>
-      <dd>$(let u = join(filter(!isnothing, [vars(:report).floor, vars(:report).door]), " "); isempty(u) ? "—" : Main.ViewHelpers.h(u) end)</dd>
+      <dd>$(let u = join(Base.filter(!isnothing, [vars(:report).floor, vars(:report).door]), " "); isempty(u) ? "—" : Main.ViewHelpers.h(u) end)</dd>
       <dt>$(Main.I18n.t("admin.detail.postal_code"))</dt>
       <dd>$(isnothing(vars(:report).postal_code) ? "—" : Main.ViewHelpers.h(vars(:report).postal_code))</dd>
       <dt>$(Main.I18n.t("admin.detail.observed_year"))</dt>

@@ -5,6 +5,7 @@
   <a href="?status=approved"     class='$(vars(:filter) == "approved"     ? "active" : "")'>$(Main.I18n.t("admin.tab.approved"))</a>
   <a href="?status=rejected"     class='$(vars(:filter) == "rejected"     ? "active" : "")'>$(Main.I18n.t("admin.tab.rejected"))</a>
   <a href="?status=needs_review" class='$(vars(:filter) == "needs_review" ? "active" : "")'>$(Main.I18n.t("admin.tab.needs_review"))</a>
+  <a href="/admin/registry">$(Main.I18n.t("admin.tab.registry"))</a>
   <% vars(:current_role) == "admin" ? "<a href=\"/admin/users\">" * Main.I18n.t("admin.tab.users") * "</a>" : "" %>
 </nav>
 

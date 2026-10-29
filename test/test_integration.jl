@@ -128,4 +128,56 @@ else
 
         SearchLight.query("DELETE FROM registered_accommodations")
     end
+
+    @testset "REAT positions survive imports; manual wins" begin
+        using ReatImport: parse_reat, load_accommodations!, geocode_missing!
+        using RegistryModel
+        snapshot, rows, _ = parse_reat(REAT_SAMPLE)  # H-CO-002359 has coordinates, VUT-CO-002116 not
+        load_accommodations!(snapshot, rows)
+
+        calls = String[]
+        stub(q) = (push!(calls, q); (42.8801, -8.5401, "house"))
+        c = geocode_missing!(rows; geocode = stub, pause = 0)
+        @test c.geocoded == 1 && c.house == 1          # only the VUT, which has no coordinates
+        @test calls == ["CALLE PELAMIOS 1, 15703 Santiago de Compostela"]
+
+        # Next month's import: table replaced, position kept, nothing re-geocoded
+        load_accommodations!(snapshot, rows)
+        @test geocode_missing!(rows; geocode = stub, pause = 0).geocoded == 0
+        vut = registry_entry("VUT-CO-002116")
+        @test vut[:position_source] == "photon" && vut[:latitude] ≈ 42.8801
+
+        # A miss is remembered too, so it is not retried every month
+        SearchLight.query("DELETE FROM accommodation_positions")
+        @test geocode_missing!(rows; geocode = q -> nothing, pause = 0).not_found == 1
+        @test geocode_missing!(rows; geocode = stub, pause = 0).geocoded == 0
+        @test isnothing(registry_entry("VUT-CO-002116")[:latitude])
+
+        # Staff correction: wins over geocoding and over official REAT coordinates
+        set_manual_position!("VUT-CO-002116", 42.881, -8.542, nothing)
+        set_manual_position!("H-CO-002359", 42.8813, -8.5436, nothing)
+        load_accommodations!(snapshot, rows)
+        @test geocode_missing!(rows; geocode = stub, pause = 0).geocoded == 0
+        @test registry_entry("VUT-CO-002116")[:latitude] ≈ 42.881
+        h = registry_entry("H-CO-002359")
+        @test h[:position_source] == "manual" && h[:latitude] ≈ 42.8813
+
+        # Undo: the hotel falls back to the REAT's own coordinates
+        clear_manual_position!("H-CO-002359")
+        h = registry_entry("H-CO-002359")
+        @test h[:position_source] == "reat" && h[:latitude] ≈ 42.88121
+
+        # Admin filters and the public layer
+        @test length(first(registry_entries(filter = "manual"))) == 1
+        @test length(first(registry_entries(search = "pelamios"))) == 1
+        using MapController
+        resp = MapController.registry_geojson()
+        @test resp.status == 200
+        fc = JSON3.read(String(resp.body))
+        @test length(fc["features"]) == 2
+        @test Set(f["properties"]["position"] for f in fc["features"]) == Set(["manual", "reat"])
+
+        SearchLight.query("DELETE FROM accommodation_positions")
+        SearchLight.query("DELETE FROM registered_accommodations")
+    end
 end

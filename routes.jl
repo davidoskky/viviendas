@@ -21,6 +21,7 @@ route("/thanks", ReportsController.thanks)
 
 route("/map", MapController.index)
 route("/map/public.geojson", MapController.public_geojson)
+route("/map/registry.geojson", MapController.registry_geojson)   # REAT registry layer
 route("/api/buildings", MapController.buildings)   # proxies OSM Overpass server-side
 
 # ── Admin ─────────────────────────────────────────────────────────────────────
@@ -47,3 +48,8 @@ route("/admin/users", AdminController.users_index)
 route("/admin/users/new", AdminController.new_user_form)
 route("/admin/users", AdminController.create_user, method = POST)
 route("/admin/users/:id/delete", AdminController.delete_user, method = POST)
+
+route("/admin/registry", AdminController.registry_index)
+route("/admin/registry/:license", AdminController.registry_detail)
+route("/admin/registry/:license/position", AdminController.registry_set_position, method = POST)
+route("/admin/registry/:license/position/reset", AdminController.registry_reset_position, method = POST)

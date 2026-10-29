@@ -1,8 +1,13 @@
-# Replace `registered_accommodations` with the current REAT snapshot.
+# Replace `registered_accommodations` with the current REAT snapshot, then
+# geocode the entries without coordinates (VUTs) that have no position yet.
 #
 #   julia --project scripts/import_reat.jl                 # download, Santiago only
 #   julia --project scripts/import_reat.jl file.csv        # local copy instead
 #   julia --project scripts/import_reat.jl --all [source]  # every municipality
+#   julia --project scripts/import_reat.jl --no-geocode    # skip geocoding
+#
+# Geocoding runs at one request per second; the first run takes ~10 minutes,
+# later ones only geocode new or changed addresses.
 #
 # Connects through DATABASE_URL, like the app. In production: `just import-reat`.
 
@@ -18,8 +23,9 @@ using ReatImport
 
 function main(args)
     all_municipalities = "--all" in args
-    sources = filter(a -> a != "--all", args)
-    length(sources) <= 1 || error("usage: import_reat.jl [--all] [file-or-url]")
+    geocode = !("--no-geocode" in args)
+    sources = filter(a -> !startswith(a, "--"), args)
+    length(sources) <= 1 || error("usage: import_reat.jl [--all] [--no-geocode] [file-or-url]")
     source = isempty(sources) ? REAT_URL : only(sources)
 
     text = if startswith(source, r"https?://")
@@ -36,7 +42,11 @@ function main(args)
     url = get(ENV, "DATABASE_URL", "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
     SearchLight.connect(Database.parse_database_url(url))
     n = load_accommodations!(snapshot, rows)
-    return @info "registered_accommodations replaced" snapshot rows = n
+    @info "registered_accommodations replaced" snapshot rows = n
+    geocode || return nothing
+    @info "Geocoding entries without coordinates (1 request/second)"
+    counts = geocode_missing!(rows)
+    return @info "Geocoding done" counts...
 end
 
 main(ARGS)

@@ -187,6 +187,50 @@ CREATE INDEX registered_accommodations_type_idx ON registered_accommodations(typ
 CREATE INDEX registered_accommodations_geom_idx
   ON registered_accommodations USING GIST(geom);
 
+-- ── Accommodation positions ───────────────────────────────────────────────
+-- Map positions for registry entries the REAT publishes without coordinates
+-- (all VUTs), plus staff corrections. Kept apart from registered_accommodations,
+-- which every import replaces, so they survive: keyed by licence number, with
+-- no foreign key, so a licence that drops out of the REAT keeps its row.
+--   source 'photon': geocoded during the import; geocoded again only when the
+--                    REAT address changes (compared with geocoded_address).
+--   source 'manual': set by staff in admin; imports never overwrite it.
+--   accuracy: 'house' (building), 'approximate' (street or place), or 'none'
+--             (the geocoder found nothing; not retried until the address changes).
+
+CREATE TABLE accommodation_positions (
+  license_number    TEXT PRIMARY KEY,
+  source            TEXT NOT NULL CHECK (source IN ('photon', 'manual')),
+  accuracy          TEXT NOT NULL CHECK (accuracy IN ('house', 'approximate', 'none')),
+  latitude          DOUBLE PRECISION,
+  longitude         DOUBLE PRECISION,
+  geom              GEOGRAPHY(POINT, 4326),
+  geocoded_address  TEXT,
+  updated_at        TIMESTAMP NOT NULL DEFAULT now(),
+  updated_by        UUID REFERENCES users(id) ON DELETE SET NULL,
+  CHECK ((accuracy = 'none') = (latitude IS NULL OR longitude IS NULL))
+);
+
+-- What the map shows for each registry entry: a staff correction first, then
+-- the REAT's own coordinates, then the geocoded position.
+CREATE VIEW accommodation_map AS
+SELECT
+  a.license_number, a.snapshot, a.type, a.category, a.name, a.rooms, a.beds,
+  a.address, a.parish, a.locality, a.postal_code,
+  CASE
+    WHEN p.source = 'manual'    THEN 'manual'
+    WHEN a.latitude IS NOT NULL THEN 'reat'
+    WHEN p.latitude IS NOT NULL THEN 'photon'
+  END AS position_source,
+  CASE
+    WHEN p.source = 'manual' OR a.latitude IS NOT NULL THEN 'house'
+    ELSE p.accuracy
+  END AS position_accuracy,
+  CASE WHEN p.source = 'manual' THEN p.latitude  ELSE COALESCE(a.latitude,  p.latitude)  END AS latitude,
+  CASE WHEN p.source = 'manual' THEN p.longitude ELSE COALESCE(a.longitude, p.longitude) END AS longitude
+FROM registered_accommodations a
+LEFT JOIN accommodation_positions p USING (license_number);
+
 -- ── Auto-update updated_at ─────────────────────────────────────────────────
 
 CREATE OR REPLACE FUNCTION touch_updated_at()
@@ -222,3 +266,11 @@ CREATE TRIGGER reports_sync_geom
 CREATE TRIGGER registered_accommodations_sync_geom
   BEFORE INSERT OR UPDATE ON registered_accommodations
   FOR EACH ROW EXECUTE FUNCTION sync_geom_from_latlon();
+
+CREATE TRIGGER accommodation_positions_sync_geom
+  BEFORE INSERT OR UPDATE ON accommodation_positions
+  FOR EACH ROW EXECUTE FUNCTION sync_geom_from_latlon();
+
+CREATE TRIGGER accommodation_positions_updated_at
+  BEFORE UPDATE ON accommodation_positions
+  FOR EACH ROW EXECUTE FUNCTION touch_updated_at();

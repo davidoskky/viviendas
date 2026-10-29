@@ -10,7 +10,14 @@
   <% join(map(vars(:categories)) do c
     """<button class="map-filter-btn active" data-category="$(Main.ViewHelpers.h(c.slug))" style="--cat-color:$(Main.ViewHelpers.h(c.color))">$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</button>"""
   end, "\n") %>
+  <button type="button" id="registry-toggle" class="map-filter-btn registry-toggle" aria-pressed="false"
+          style="--cat-color:#1f4e79" title='$(Main.I18n.t("map.registry.title"))'>$(Main.I18n.t("map.registry.toggle"))</button>
   <span id="map-count" class="map-count"></span>
+  <!-- Localized strings for public_map.js (static file, no server-side i18n) -->
+  <span id="msg_registry_license" hidden>$(Main.I18n.t("map.registry.license"))</span>
+  <span id="msg_registry_capacity" hidden>$(Main.I18n.t("map.registry.capacity"))</span>
+  <span id="msg_registry_approximate" hidden>$(Main.I18n.t("map.registry.approximate"))</span>
+  <span id="msg_registry_attribution" hidden>$(Main.I18n.t("map.registry.attribution"))</span>
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />

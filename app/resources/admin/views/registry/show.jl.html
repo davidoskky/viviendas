@@ -1,0 +1,78 @@
+<a href="/admin/registry">$(Main.I18n.t("admin.registry.back"))</a>
+<h1><code>$(Main.ViewHelpers.h(vars(:entry)[:license_number]))</code></h1>
+
+<% (haskey(vars(), :error) && !isnothing(vars(:error))) ? "<p class=\"error\">" * Main.ViewHelpers.h(vars(:error)) * "</p>" : "" %>
+
+<div class="report-detail">
+  <section class="detail-grid">
+    <dl>
+      <dt>$(Main.I18n.t("admin.registry.col.type"))</dt>
+      <dd>$(Main.ViewHelpers.h(vars(:entry)[:type])) $(isnothing(vars(:entry)[:category]) ? "" : "· " * Main.ViewHelpers.h(vars(:entry)[:category]))</dd>
+      <dt>$(Main.I18n.t("admin.registry.col.name"))</dt>
+      <dd>$(Main.ViewHelpers.h(something(vars(:entry)[:name], "—")))</dd>
+      <dt>$(Main.I18n.t("admin.col.address"))</dt>
+      <dd>$(Main.ViewHelpers.h(something(vars(:entry)[:address], "—"))) $(Main.ViewHelpers.h(something(vars(:entry)[:postal_code], "")))</dd>
+      <dt>$(Main.I18n.t("admin.registry.col.place"))</dt>
+      <dd>$(Main.ViewHelpers.h(join(Base.filter(!isnothing, [vars(:entry)[:locality], vars(:entry)[:parish]]), " · ")))</dd>
+      <dt>$(Main.I18n.t("admin.registry.col.capacity"))</dt>
+      <dd>$(something(vars(:entry)[:rooms], "—")) / $(something(vars(:entry)[:beds], "—"))</dd>
+      <dt>$(Main.I18n.t("admin.registry.col.position"))</dt>
+      <dd>
+        $(Main.I18n.t("admin.registry.position." * (isnothing(vars(:entry)[:latitude]) ? "none" : something(vars(:entry)[:position_source], "none"))))
+        $(vars(:entry)[:position_accuracy] == "approximate" ? " · " * Main.I18n.t("admin.registry.accuracy.approximate") : "")
+      </dd>
+      <dt>$(Main.I18n.t("admin.detail.coords"))</dt>
+      <dd>$(isnothing(vars(:entry)[:latitude]) ? "—" : string(vars(:entry)[:latitude], ", ", vars(:entry)[:longitude]))</dd>
+      <dt>$(Main.I18n.t("admin.registry.col.snapshot"))</dt>
+      <dd>$(vars(:entry)[:snapshot])</dd>
+    </dl>
+  </section>
+
+  <section class="edit-section">
+    <h3>$(Main.I18n.t("admin.registry.fix_title"))</h3>
+    <p class="hint">$(Main.I18n.t("admin.registry.fix_hint"))</p>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <div id="registry_map" style="height:420px; border-radius:var(--radius-sm)"
+         data-lat="$(Main.ViewHelpers.h(vars(:entry)[:latitude]))" data-lon="$(Main.ViewHelpers.h(vars(:entry)[:longitude]))"></div>
+    <form method="POST" action="/admin/registry/$(Main.ViewHelpers.h(vars(:entry)[:license_number]))/position" class="inline-form">
+      <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+      <input type="hidden" name="latitude" id="latitude" />
+      <input type="hidden" name="longitude" id="longitude" />
+      <p id="coords_display" class="hint" aria-live="polite"></p>
+      <button type="submit" id="save_position" disabled>$(Main.I18n.t("admin.registry.save"))</button>
+    </form>
+    <% if vars(:entry)[:position_source] == "manual" %>
+    <form method="POST" action="/admin/registry/$(Main.ViewHelpers.h(vars(:entry)[:license_number]))/position/reset" class="inline-form">
+      <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+      <button type="submit" class="btn-reject">$(Main.I18n.t("admin.registry.reset"))</button>
+      <p class="hint">$(Main.I18n.t("admin.registry.reset_hint"))</p>
+    </form>
+    <% end %>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var el = document.getElementById('registry_map');
+  var lat = parseFloat(el.dataset.lat), lon = parseFloat(el.dataset.lon);
+  var known = !isNaN(lat) && !isNaN(lon);
+  var map = L.map(el).setView(known ? [lat, lon] : [42.8782, -8.5448], known ? 18 : 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
+  }).addTo(map);
+  var marker = known ? L.marker([lat, lon], { draggable: true }).addTo(map) : null;
+  function pick(p) {
+    document.getElementById('latitude').value = p.lat.toFixed(6);
+    document.getElementById('longitude').value = p.lng.toFixed(6);
+    document.getElementById('coords_display').textContent = '📍 ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);
+    document.getElementById('save_position').disabled = false;
+  }
+  if (marker) marker.on('dragend', function () { pick(marker.getLatLng()); });
+  map.on('click', function (e) {
+    if (!marker) { marker = L.marker(e.latlng, { draggable: true }).addTo(map); marker.on('dragend', function () { pick(marker.getLatLng()); }); }
+    else marker.setLatLng(e.latlng);
+    pick(e.latlng);
+  });
+})();
+</script>

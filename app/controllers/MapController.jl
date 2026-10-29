@@ -9,8 +9,9 @@ module MapController
     using SearchLight
 
     using ReportModel
+    using RegistryModel
 
-    export index, public_geojson, buildings
+    export index, public_geojson, registry_geojson, buildings
 
     function index()
         return html(:map, :index, layout = :map, categories = load_categories(active_only = true))
@@ -73,6 +74,15 @@ module MapController
         )
         return Genie.Renderer.Json.json(
             ReportModel.public_geojson(reports; categories = load_categories(), zones = load_zones());
+            headers = Genie.Renderer.HTTPHeaders(["Cache-Control" => "public, max-age=300"]),
+        )
+    end
+
+    # Registered tourist accommodation (REAT, Turismo de Galicia, CC BY-SA 4.0).
+    # Public data; changes monthly, plus occasional position corrections.
+    function registry_geojson()
+        return Genie.Renderer.Json.json(
+            RegistryModel.registry_geojson(registry_features());
             headers = Genie.Renderer.HTTPHeaders(["Cache-Control" => "public, max-age=300"]),
         )
     end

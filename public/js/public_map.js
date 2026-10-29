@@ -26,7 +26,7 @@ window.addEventListener("load", function () {
   let allFeatures = [];
   const layerGroup = L.layerGroup().addTo(map);
   const activeCategories = new Set(
-    Array.from(document.querySelectorAll(".map-filter-btn"), (b) => b.dataset.category)
+    Array.from(document.querySelectorAll(".map-filter-btn[data-category]"), (b) => b.dataset.category)
   );
 
   function renderMarkers() {
@@ -90,7 +90,7 @@ window.addEventListener("load", function () {
     })
     .catch(() => {});
 
-  document.querySelectorAll(".map-filter-btn").forEach((btn) => {
+  document.querySelectorAll(".map-filter-btn[data-category]").forEach((btn) => {
     btn.addEventListener("click", function () {
       const cat = this.dataset.category;
       if (activeCategories.has(cat)) {
@@ -103,4 +103,70 @@ window.addEventListener("load", function () {
       renderMarkers();
     });
   });
+
+  // ── REAT registry layer (registered tourist accommodation) ───────────────
+  // Off by default; fetched on first use. Geocoded positions with only street
+  // accuracy are drawn dashed and say so in the popup.
+  const msg = (id) => (document.getElementById(id) || {}).textContent || "";
+  const registryBtn = document.getElementById("registry-toggle");
+  const registryLayer = L.layerGroup();
+  let registryLoaded = null; // the load promise, once started
+
+  function registryPopup(p) {
+    let html =
+      `<div style="min-width:160px;max-width:240px;line-height:1.5">` +
+      `<strong style="font-size:.92rem">${esc(p.type)}</strong>`;
+    if (p.name) html += `<div style="font-size:.85rem">${esc(p.name)}</div>`;
+    if (p.address) html += `<div style="margin-top:4px;font-size:.82rem;color:#444">${esc(p.address)}</div>`;
+    html += `<div style="margin-top:4px;font-size:.78rem;color:#666">${esc(msg("msg_registry_license"))}: <strong>${esc(p.license_number)}</strong></div>`;
+    if (p.rooms || p.beds)
+      html += `<div style="font-size:.78rem;color:#666">${esc(msg("msg_registry_capacity"))}: ${esc(p.rooms ?? "—")} / ${esc(p.beds ?? "—")}</div>`;
+    if (p.accuracy === "approximate")
+      html += `<div style="margin-top:4px;font-size:.75rem;color:#a15c00">${esc(msg("msg_registry_approximate"))}</div>`;
+    return html + `</div>`;
+  }
+
+  function loadRegistry() {
+    return fetch("/map/registry.geojson")
+      .then((r) => r.json())
+      .then((data) => {
+        (data.features || []).forEach((f) => {
+          const [lng, lat] = f.geometry.coordinates;
+          const approx = f.properties.accuracy === "approximate";
+          L.circleMarker([lat, lng], {
+            radius: 5,
+            color: "#1f4e79",
+            weight: 1.5,
+            dashArray: approx ? "3 3" : null,
+            fillColor: "#1f4e79",
+            fillOpacity: approx ? 0.15 : 0.45,
+          })
+            .bindPopup(registryPopup(f.properties), { maxWidth: 260 })
+            .addTo(registryLayer);
+        });
+      });
+  }
+
+  if (registryBtn) {
+    registryBtn.addEventListener("click", function () {
+      const on = registryBtn.getAttribute("aria-pressed") !== "true";
+      registryBtn.setAttribute("aria-pressed", String(on));
+      registryBtn.classList.toggle("active", on);
+      if (on) {
+        // Load once; a failed load is retried on the next click
+        registryLoaded = registryLoaded || loadRegistry().catch((e) => { registryLoaded = null; throw e; });
+        registryLoaded
+          .then(() => {
+            // Switched off again while loading: leave it hidden
+            if (registryBtn.getAttribute("aria-pressed") !== "true") return;
+            registryLayer.addTo(map);
+            map.attributionControl.addAttribution(msg("msg_registry_attribution"));
+          })
+          .catch(() => {});
+      } else if (map.hasLayer(registryLayer)) {
+        map.removeLayer(registryLayer);
+        map.attributionControl.removeAttribution(msg("msg_registry_attribution"));
+      }
+    });
+  }
 });

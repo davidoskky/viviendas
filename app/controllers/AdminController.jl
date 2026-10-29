@@ -13,6 +13,7 @@ module AdminController
 
     using UserModel
     using ReportModel
+    using RegistryModel
 
     export login_form,
         login,
@@ -28,7 +29,11 @@ module AdminController
         create_user,
         delete_user,
         profile_form,
-        change_password
+        change_password,
+        registry_index,
+        registry_detail,
+        registry_set_position,
+        registry_reset_position
 
     # ── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -303,6 +308,74 @@ module AdminController
             return render_detail(report; error = Main.I18n.t("admin.detail.err_update"))
         end
         return redirect("/admin/reports/$(id)")
+    end
+
+    # ── REAT registry: positions (any staff) ──────────────────────────────────────
+
+    function registry_index()
+        r = require_staff()
+        isnothing(r) || return r
+
+        filter = getpayload(:filter, "unplaced")
+        filter in RegistryModel.FILTERS || (filter = "unplaced")
+        search = getpayload(:q, "")
+        page = max(1, something(tryparse(Int, getpayload(:page, "1")), 1))
+        entries, has_next = registry_entries(; filter, search, page)
+        # Genie copies view variables into a shared module, so names like `filter`
+        # would shadow Base functions in every later template: prefix them.
+        return html(
+            :admin, "registry/index";
+            entries, list_filter = filter, list_search = search, page, has_next,
+        )
+    end
+
+    function render_registry_detail(entry; error = nothing)
+        return html(:admin, "registry/show"; entry, error)
+    end
+
+    function registry_detail()
+        r = require_staff()
+        isnothing(r) || return r
+        entry = registry_entry(Router.params(:license))
+        isnothing(entry) && return html("Not found"; status = 404)
+        return render_registry_detail(entry)
+    end
+
+    function registry_set_position()
+        r = require_staff()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        license = Router.params(:license)
+        entry = registry_entry(license)
+        isnothing(entry) && return html("Not found"; status = 404)
+
+        lat = tryparse(Float64, postpayload(:latitude, ""))
+        lon = tryparse(Float64, postpayload(:longitude, ""))
+        # Same bounds as the submit map: the Santiago comarca.
+        if isnothing(lat) || isnothing(lon) || !(42.6 <= lat <= 43.1 && -8.9 <= lon <= -8.2)
+            return render_registry_detail(entry; error = Main.I18n.t("admin.registry.err_position"))
+        end
+        try
+            set_manual_position!(license, lat, lon, str_or_nothing(GenieAuthentication.get_authentication()))
+        catch ex
+            @error "Failed to save registry position" license exception = (ex, catch_backtrace())
+            return render_registry_detail(entry; error = Main.I18n.t("admin.registry.err_save"))
+        end
+        return redirect("/admin/registry/$(license)")
+    end
+
+    function registry_reset_position()
+        r = require_staff()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        license = Router.params(:license)
+        isnothing(registry_entry(license)) && return html("Not found"; status = 404)
+        clear_manual_position!(license)
+        return redirect("/admin/registry/$(license)")
     end
 
     # ── Profile / password change (any staff) ────────────────────────────────────

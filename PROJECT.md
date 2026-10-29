@@ -175,6 +175,7 @@ door · postcode · scope · category · observations). In outline:
 | `zones` | Neighbourhoods reports are grouped by; optional polygon for later. |
 | `report_events` | Audit log of status changes and edits. |
 | `registered_accommodations` | Reference copy of Turismo de Galicia's REAT registry, keyed by licence number (`VUT-CO-…`), per monthly snapshot. Not public: owner names appear in it. |
+| `accommodation_positions` | Map positions for registry entries: geocoded with Photon on import (the REAT has no coordinates for VUTs) or corrected by staff in admin. Survives imports; manual positions are never overwritten. The `accommodation_map` view picks the position to show. |
 | `users` | Association staff. |
 
 ---
