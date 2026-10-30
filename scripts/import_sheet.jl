@@ -41,7 +41,7 @@ function main(args)
             report.report_scope == "zone" ? "zone $(something(report.zone, "?"))" :
             "$(round(report.latitude; digits = 5)), $(round(report.longitude; digits = 5))"
         println(
-            rpad("L$(r.line)", 5), rpad(something(report, p).report_scope, 9), rpad(p.category, 25),
+            rpad("L$(r.line)", 5), rpad(isnothing(report) ? p.scope : report.report_scope, 9), rpad(p.category, 25),
             rpad(something(p.row.street, "—") * " " * something(p.row.number, ""), 32), place,
         )
         r.accuracy == "approximate" && println("      · posición aproximada (rúa)")
