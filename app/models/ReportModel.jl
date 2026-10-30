@@ -118,7 +118,8 @@ module ReportModel
         submitter_ip_hash::Union{String, Nothing} = nothing
         report_scope::String = "flat"
         units_affected::Union{Int, Nothing} = nothing
-        license_number::Union{String, Nothing} = nothing
+        license_number::Union{String, Nothing} = nothing   # REAT licence (see ReatLink)
+        reat_unlisted_on::Union{Date, Nothing} = nothing   # checked: not in the REAT
         months_vacant::Union{Int, Nothing} = nothing
         observed_year::Union{Int, Nothing} = nothing
         created_at::DateTime = now()
@@ -230,14 +231,22 @@ module ReportModel
     # Zone-scope reports have no point, so their geometry is null (valid GeoJSON);
     # consumers that only draw points skip them. Labels use the default locale (gl)
     # so the output is deterministic and cacheable.
+    #
+    # `reat` says how the report relates to the registry: "listed" (linked to a
+    # licence in the current REAT, `listed`), "unlisted" (staff checked on
+    # `reat_checked`: no licence) or "". A licence is only published when it
+    # is current, never as typed by the person reporting.
     function public_geojson(
             reports::Vector{Report};
             categories::Vector{Category} = Category[],
             zones::Vector{Zone} = Zone[],
+            listed::AbstractSet{String} = Set{String}(),
         )::Dict
         features = map(reports) do r
             has_point = !isnothing(r.latitude) && !isnothing(r.longitude)
             cat = findfirst(c -> c.slug == r.category, categories)
+            is_listed = !isnothing(r.license_number) && r.license_number in listed
+            reat = is_listed ? "listed" : !isnothing(r.reat_unlisted_on) ? "unlisted" : ""
             Dict(
                 "type" => "Feature",
                 "geometry" =>
@@ -257,7 +266,9 @@ module ReportModel
                     "door" => something(r.door, ""),
                     "postal_code" => something(r.postal_code, ""),
                     "units_affected" => r.units_affected,
-                    "license_number" => something(r.license_number, ""),
+                    "license_number" => is_listed ? r.license_number : "",
+                    "reat" => reat,
+                    "reat_checked" => reat == "unlisted" ? string(r.reat_unlisted_on) : "",
                     "months_vacant" => r.months_vacant,
                     "observed_year" => r.observed_year,
                     "description" => something(r.public_description, ""),
@@ -340,8 +351,8 @@ module ReportModel
     const EXPORT_COLUMNS = [
         "id", "status", "scope", "category", "zone", "street", "street_number", "floor", "door",
         "postal_code", "latitude", "longitude", "observed_year", "units_affected", "months_vacant",
-        "license_number", "public_description", "internal_notes", "source_type", "evidence_url",
-        "created_at", "reviewed_at",
+        "license_number", "reat_unlisted_on", "public_description", "internal_notes", "source_type",
+        "evidence_url", "created_at", "reviewed_at",
     ]
 
     # Quote for CSV; neutralise leading =+-@ so a spreadsheet does not run the
@@ -360,7 +371,7 @@ module ReportModel
             row = [
                 r.id, r.status, r.report_scope, r.category, r.zone, r.street, r.street_number, r.floor,
                 r.door, r.postal_code, r.latitude, r.longitude, r.observed_year, r.units_affected,
-                r.months_vacant, r.license_number, r.public_description, r.internal_notes,
+                r.months_vacant, r.license_number, r.reat_unlisted_on, r.public_description, r.internal_notes,
                 r.source_type, r.evidence_url, r.created_at, r.reviewed_at,
             ]
             println(io, join(csv_cell.(row), ","))

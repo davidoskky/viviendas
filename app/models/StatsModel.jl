@@ -94,13 +94,16 @@ module StatsModel
     end
 
     """
-        report_counts() -> (; total, by_category, by_zone)
+        report_counts() -> (; total, unlisted, by_category, by_zone)
 
     Approved reports, overall and per category slug and zone slug (most first,
-    zero counts left out). Counts are raw; publish them through `shown_count`.
+    zero counts left out); `unlisted`: those staff checked against the REAT
+    and found no licence for. Counts are raw; publish them through `shown_count`.
     """
     function report_counts()
-        total = only(query("SELECT count(*) AS n FROM reports WHERE status = 'approved'"))[:n]
+        n(sql) = only(query(sql))[:n]
+        total = n("SELECT count(*) AS n FROM reports WHERE status = 'approved'")
+        unlisted = n("SELECT count(*) AS n FROM reports WHERE status = 'approved' AND reat_unlisted_on IS NOT NULL")
         by(col) = [
             (key = r[:key], n = r[:n]) for r in query(
                     """
@@ -110,7 +113,7 @@ module StatsModel
                     """
                 )
         ]
-        return (; total, by_category = by("category"), by_zone = by("zone"))
+        return (; total, unlisted, by_category = by("category"), by_zone = by("zone"))
     end
 
 end

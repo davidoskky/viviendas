@@ -15,9 +15,10 @@ module AdminController
 
     using Auth: current_user, current_user_id
     using ReportModel
+    using ReatLink
     using TextUtils: nonblank
 
-    export reports, report_detail, approve, reject, needs_review, update_report,
+    export reports, report_detail, approve, reject, needs_review, update_report, reat_action,
         bulk_status, erase_contact, delete_report, export_reports_csv
 
     t(key) = Main.I18n.t(key)
@@ -155,6 +156,8 @@ module AdminController
             categories = load_categories(),
             zones = load_zones(),
             current_role = current_role(),
+            reat_status = isnothing(report.license_number) ? nothing : license_status(report.license_number),
+            reat_candidates = reat_suggestions(report),
         )
     end
 
@@ -187,13 +190,54 @@ module AdminController
         form = postpayload()
         # Only http(s) links are kept
         haskey(form, :evidence_url) && (form[:evidence_url] = Main.ViewHelpers.safe_url(form[:evidence_url]))
+        haskey(form, :license_number) && (form[:license_number] = normalize_license(form[:license_number]))
         edit_report!(report, form)
+        isnothing(report.license_number) || (report.reat_unlisted_on = nothing)
         event = ReportEvent(
             report_id = report.id, user_id = current_user_id(), event_type = "edit",
             note = nonblank(postpayload(:note, nothing)),
         )
         save_with_event(report, event) || return render_detail(report; error = t("admin.detail.err_update"))
         return redirect("/admin/reports/$(id)")
+    end
+
+    # ── Link to the REAT registry ─────────────────────────────────────────────────
+
+    """
+    POST /admin/reports/:id/reat, `action`:
+    - "link": the report is about REAT licence `license` (must be in the
+      current REAT or a kept snapshot);
+    - "unlink": remove the link or the "unlisted" mark;
+    - "unlisted": staff checked today and the REAT has no licence for it.
+    """
+    function reat_action()
+        id = Router.params(:id)
+        report = find_report(id)
+        isnothing(report) && return not_found()
+        action = postpayload(:action, "")
+        note = if action == "link"
+            license = normalize_license(postpayload(:license, ""))
+            status = isnothing(license) ? nothing : license_status(license)
+            if isnothing(status) || (isnothing(status.entry) && isnothing(status.last_seen))
+                return render_detail(report; error = t("admin.reat.err_unknown"))
+            end
+            report.license_number, report.reat_unlisted_on = license, nothing
+            license
+        elseif action == "unlink"   # also undoes "unlisted"
+            report.license_number, report.reat_unlisted_on = nothing, nothing
+            ""
+        elseif action == "unlisted"
+            report.license_number, report.reat_unlisted_on = nothing, today()
+            ""
+        else
+            return not_found()
+        end
+        event = ReportEvent(
+            report_id = report.id, user_id = current_user_id(), event_type = "reat_" * action,
+            note = nonblank(note),
+        )
+        save_with_event(report, event) || return render_detail(report; error = t("admin.detail.err_update"))
+        return redirect("/admin/reports/$(id)#reat")
     end
 
     # ── Privacy: erase contact data, delete ───────────────────────────────────────

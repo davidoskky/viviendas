@@ -1,4 +1,5 @@
 using JSON3
+using Dates
 
 @testset "public_geojson serialization" begin
     categories = [
@@ -45,7 +46,11 @@ using JSON3
         public_description = "Subidas de aluguer",
     )
 
-    fc = JSON3.read(JSON3.write(ReportModel.public_geojson([r1, r2, r3]; categories, zones)))
+    r2.license_number = "VUT-CO-999999"   # typed, but not in the REAT: never published
+    r3.reat_unlisted_on = Date(2026, 10, 30)
+    fc = JSON3.read(
+        JSON3.write(ReportModel.public_geojson([r1, r2, r3]; categories, zones, listed = Set(["VUT-CO-011222"])))
+    )
 
     @test fc["type"] == "FeatureCollection"
     @test length(fc["features"]) == 3
@@ -67,6 +72,7 @@ using JSON3
     @test f1["properties"]["door"] == "B"
     @test f1["properties"]["zone_name"] == "Zona Vella"
     @test f1["properties"]["license_number"] == "VUT-CO-011222"
+    @test f1["properties"]["reat"] == "listed"
 
     f2 = fc["features"][2]
     @test f2["properties"]["scope"] == "building"
@@ -76,12 +82,14 @@ using JSON3
     # Null-ish fields serialize to empty strings, not crashes
     @test f2["properties"]["address"] == ""
     @test f2["properties"]["zone"] == ""
+    @test f2["properties"]["license_number"] == "" && f2["properties"]["reat"] == ""
 
     # Zone observations have no point: null geometry
     f3 = fc["features"][3]
     @test isnothing(f3["geometry"])
     @test f3["properties"]["scope"] == "zone"
     @test f3["properties"]["zone_name"] == "Ensanche"
+    @test f3["properties"]["reat"] == "unlisted" && f3["properties"]["reat_checked"] == "2026-10-30"
 
     # Unknown category falls back to its slug and the default colour
     fx = ReportModel.public_geojson([Report(category = "gone", latitude = 1.0, longitude = 1.0)])

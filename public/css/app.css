@@ -349,6 +349,14 @@ table.bar-table tbody tr:hover { background: var(--brand-light); }
 .bar-value { font-variant-numeric: tabular-nums; color: var(--text); font-size: 0.9rem; white-space: nowrap; }
 .bar-few { color: var(--text-subtle); font-size: 0.85rem; font-style: italic; }
 
+/* Report ↔ REAT link (admin report page) */
+.reat-link h4 { margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+.reat-form { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0.5rem 0.25rem 0; }
+.reat-form button[type=submit] { margin-top: 0; padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+.reat-manual input[type=text] { width: 12rem; margin: 0; }
+.reat-manual label { margin: 0; }
+table.reat-suggestions td { vertical-align: top; font-size: 0.88rem; }
+
 /* About / privacy: readable long-form text */
 .prose { max-width: 46rem; line-height: 1.6; }
 .prose h2 { margin-top: 1.8rem; font-size: 1.15rem; }

@@ -92,6 +92,79 @@
     </div>
   </section>
 
+  <!-- REAT link: one let-expression building the section (Genie templates
+       cannot take string literals in attribute values) -->
+  <% let
+    h = Main.ViewHelpers.h
+    T = Main.I18n.t
+    r = vars(:report)
+    action_url = "/admin/reports/$(r.id)/reat"
+    csrf = "<input type=\"hidden\" name=\"_csrf_token\" value=\"$(Main.CsrfHelper.csrf_token())\" />"
+    fmt_date(d) = Main.Dates.format(d, "d/m/yyyy")
+    button(action, label, class; license = nothing) = """
+      <form method="POST" action="$action_url" class="reat-form">$csrf
+        <input type="hidden" name="action" value="$action" />
+        $(isnothing(license) ? "" : "<input type=\"hidden\" name=\"license\" value=\"$(h(license))\" />")
+        <button type="submit" class="$class">$(T(label))</button>
+      </form>"""
+    registry_link(lic) = "<a href=\"/admin/registry/$(h(lic))\"><code>$(h(lic))</code></a>"
+
+    st = vars(:reat_status)
+    status = if !isnothing(r.license_number)
+      text = if !isnothing(st.entry)
+        e = st.entry
+        details = join(filter(!isnothing, [e[:type], e[:name], e[:address]]), " · ")
+        replace(T("admin.reat.linked"), "{license}" => registry_link(r.license_number)) * " " * h(details)
+      elseif !isnothing(st.last_seen)
+        replace(T("admin.reat.gone"), "{license}" => "<code>$(h(r.license_number))</code>", "{date}" => fmt_date(st.last_seen))
+      else
+        replace(T("admin.reat.never"), "{license}" => "<code>$(h(r.license_number))</code>")
+      end
+      "<p>$text</p>" * button("unlink", "admin.reat.unlink", "btn-review")
+    elseif !isnothing(r.reat_unlisted_on)
+      "<p>" * replace(T("admin.reat.unlisted"), "{date}" => fmt_date(r.reat_unlisted_on)) * "</p>" *
+        button("unlink", "admin.reat.undo_unlisted", "btn-review")
+    else
+      "<p class=\"hint\">" * T("admin.reat.none") * "</p>"
+    end
+
+    candidates = vars(:reat_candidates)
+    suggestions = isempty(candidates) ? "" : """
+      <h4>$(T("admin.reat.suggestions"))</h4>
+      <table class="reat-suggestions">
+        <thead><tr><th>$(T("admin.reat.col.license"))</th><th>$(T("admin.reat.col.address"))</th><th>$(T("admin.reat.col.match"))</th><th></th></tr></thead>
+        <tbody>$(join(map(candidates) do c
+          dist = isnothing(c.distance) ? "" :
+            " · $(round(Int, c.distance)) m" * (c.approximate ? " (" * T("admin.reat.approximate") * ")" : "")
+          """<tr>
+            <td>$(registry_link(c.license))<br><span class="hint">$(h(c.type))</span></td>
+            <td>$(h(c.address))</td>
+            <td>$(T("admin.reat.match.$(c.match)"))$dist</td>
+            <td>$(button("link", "admin.reat.link", "btn-approve"; license = c.license))</td>
+          </tr>"""
+        end))</tbody>
+      </table>"""
+
+    manual = """
+      <form method="POST" action="$action_url" class="reat-form reat-manual">$csrf
+        <input type="hidden" name="action" value="link" />
+        <label for="reat_license">$(T("admin.reat.manual"))</label>
+        <input type="text" name="license" id="reat_license" placeholder="VUT-CO-000000" />
+        <button type="submit" class="btn-approve">$(T("admin.reat.link"))</button>
+      </form>
+      $(isnothing(r.reat_unlisted_on) && isnothing(r.license_number) ? button("unlisted", "admin.reat.mark_unlisted", "btn-reject") : "")
+      <p class="hint">$(T("admin.reat.hint"))</p>"""
+
+    """
+    <section class="edit-section reat-link" id="reat">
+      <h3>$(T("admin.reat.title"))</h3>
+      $status
+      $suggestions
+      $manual
+    </section>
+    """
+  end %>
+
   <section class="edit-section">
     <h3>$(Main.I18n.t("admin.detail.edit"))</h3>
     <form method="POST" action="/admin/reports/$(vars(:report).id)/update" class="inline-form">

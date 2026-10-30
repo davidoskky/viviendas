@@ -45,7 +45,7 @@ end
 
 @testset "REAT geocoding helpers" begin
     using ReatImport: Accommodation, parse_street, geocode_query, needs_geocoding
-    using Geocoding: parse_photon, same_street
+    using Geocoding: parse_photon, same_street, distance_m
 
     @test parse_street("CALLE PELAMIOS, Nº 16 -, PISO 1º LETRA F") == ("CALLE PELAMIOS", "16")
     @test parse_street("CALLE PELAMIOS, Nº 1-3 BLOQUE 2 -, PISO 2º LETRA M") == ("CALLE PELAMIOS", "1")
@@ -97,7 +97,24 @@ end
     @test needs_geocoding(a, ("photon", "CALLE Y Nº 2"))       # address changed
     @test !needs_geocoding(a, ("manual", "CALLE Y Nº 2"))      # staff correction always wins
     @test !needs_geocoding(vut(address = "CALLE X Nº 1", lat = 42.88), nothing)  # REAT has coordinates
+    @test distance_m(42.88, -8.54, 42.881, -8.54) ≈ 111.2 atol = 0.5   # 0.001° of latitude
+
     # --regeocode: redo geocoded positions, still never manual ones
     @test needs_geocoding(a, ("photon", "CALLE X Nº 1"); regeocode = true)
     @test !needs_geocoding(a, ("manual", "CALLE X Nº 1"); regeocode = true)
+end
+
+@testset "REAT links: licences and flat units" begin
+    using ReatLink: normalize_license, parse_unit, norm_unit
+    @test normalize_license("vut co 11222") == "VUT-CO-011222"
+    @test normalize_license(" VUT-CO-011222 ") == "VUT-CO-011222"
+    @test normalize_license("h-co-2359") == "H-CO-002359"
+    @test normalize_license("non sei") == "NON SEI"            # not a licence: kept, uppercased
+    @test normalize_license("  ") === nothing
+    @test parse_unit("CALLE PELAMIOS, Nº 1-3 BLOQUE 2  -, PISO 2º LETRA M") == ("2º", "M")
+    @test parse_unit("CALLE ALTAMIRA Nº 2,, PISO 2º") == ("2º", nothing)
+    @test parse_unit("LUGAR MOURENTAN Nº 75") == (nothing, nothing)
+    @test norm_unit("2º") == norm_unit("2") == "2"
+    @test norm_unit("BAIXO") == norm_unit("Bajo") == "0"
+    @test norm_unit("IZDA.") == norm_unit("esquerda") == "i"
 end

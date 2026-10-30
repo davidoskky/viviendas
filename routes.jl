@@ -69,6 +69,7 @@ route("/admin/reports/:id/approve", staff(AdminController.approve), method = POS
 route("/admin/reports/:id/reject", staff(AdminController.reject), method = POST)
 route("/admin/reports/:id/needs-review", staff(AdminController.needs_review), method = POST)
 route("/admin/reports/:id/update", staff(AdminController.update_report), method = POST)
+route("/admin/reports/:id/reat", staff(AdminController.reat_action), method = POST)
 route("/admin/reports/:id/erase-contact", staff(AdminController.erase_contact), method = POST)
 route("/admin/reports/:id/delete", staff(AdminController.delete_report), method = POST)
 

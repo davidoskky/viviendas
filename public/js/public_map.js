@@ -98,8 +98,13 @@ window.addEventListener("load", function () {
         popup += `<div style="margin-top:4px;font-size:.82rem;color:#555">${esc(unit)}</div>`;
       if (p.zone_name)
         popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">${esc(p.zone_name)}</div>`;
-      if (p.license_number)
-        popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">Licenza: <strong>${esc(p.license_number)}</strong></div>`;
+      // Link to the REAT, set by staff: a current licence, or checked and not there
+      if (p.reat === "listed")
+        popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">${esc(msg("msg_report_reat_listed"))}: <strong>${esc(p.license_number)}</strong></div>`;
+      else if (p.reat === "unlisted") {
+        const checked = new Date(p.reat_checked).toLocaleDateString("gl-ES");
+        popup += `<div style="margin-top:4px;font-size:.78rem;color:#a12d2d;font-weight:600">${esc(msg("msg_report_reat_unlisted").replace("{date}", checked))}</div>`;
+      }
       if (p.units_affected)
         popup += `<div style="margin-top:4px;font-size:.78rem;color:#888">Pisos afectados: <strong>${esc(p.units_affected)}</strong></div>`;
       if (p.months_vacant)

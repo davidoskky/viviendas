@@ -14,7 +14,7 @@ module Geocoding
     using JSON3
     using TextUtils: fold
 
-    export address_query, photon_geocode, parse_photon, same_street
+    export address_query, photon_geocode, parse_photon, same_street, distance_m
 
     const PHOTON_URL = "https://photon.komoot.io/api/"
     const USER_AGENT = "viviendas (+https://github.com/davide-grheco/viviendas)"
@@ -78,6 +78,13 @@ module Geocoding
         isempty(a) && return true
         shared = count(w -> any(g -> same_word(w, g), f), a)
         return shared >= min(2, length(a))
+    end
+
+    "Distance in metres between two points (haversine; plenty for a city)."
+    function distance_m(lat1, lon1, lat2, lon2)
+        φ1, φ2 = deg2rad(lat1), deg2rad(lat2)
+        a = sin((φ2 - φ1) / 2)^2 + cos(φ1) * cos(φ2) * sin(deg2rad(lon2 - lon1) / 2)^2
+        return 2 * 6_371_000 * asin(sqrt(a))
     end
 
     # "41 A" / "41A" / "41" → "41a" / "41"

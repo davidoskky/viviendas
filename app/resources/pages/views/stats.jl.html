@@ -88,8 +88,14 @@
       [(label = z.label, value = z.n, extra = nothing) for z in vars(:report_zones)],
     )
     total = vars(:report_total_shown)
+    unlisted = vars(:report_unlisted_shown)
+    unlisted_tile = vars(:report_unlisted) == 0 ? "" :
+      tile(isnothing(unlisted) ? T("stats.fewer") : num(unlisted), T("stats.reports.unlisted"))
     """
-    <div class="stat-tiles">$(tile(isnothing(total) ? T("stats.fewer") : num(total), T("stats.reports.total")))</div>
+    <div class="stat-tiles">
+      $(tile(isnothing(total) ? T("stats.fewer") : num(total), T("stats.reports.total")))
+      $unlisted_tile
+    </div>
     <h3>$(T("stats.reports.by_category"))</h3>
     $cats
     <h3>$(T("stats.reports.by_zone"))</h3>

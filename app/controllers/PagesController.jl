@@ -46,6 +46,8 @@ module PagesController
             change = reat_change(),
             report_total = counts.total,   # 0 → "none yet"; shown as below otherwise
             report_total_shown = shown_count(counts.total),
+            report_unlisted = counts.unlisted,   # 0 → tile hidden
+            report_unlisted_shown = shown_count(counts.unlisted),
             report_categories = [
                 (label = category_label(categories, c.key, locale), n = shown_count(c.n)) for c in counts.by_category
             ],

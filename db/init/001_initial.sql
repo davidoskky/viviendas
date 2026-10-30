@@ -125,7 +125,8 @@ CREATE TABLE reports (
   osm_building_id   BIGINT,
 
   units_affected    INTEGER,
-  license_number    TEXT,
+  license_number    TEXT,               -- REAT licence the report is about (linked by staff)
+  reat_unlisted_on  DATE,               -- staff checked the REAT on this date: no licence
   months_vacant     INTEGER,
   observed_year     INTEGER CHECK (observed_year BETWEEN 1900 AND 2100),
 

@@ -11,6 +11,8 @@ module RegistryController
 
     using Auth: current_user_id
     using RegistryModel
+    using ReatLink: linked_reports
+    using ReportModel: load_categories
 
     export registry_index, registry_detail, registry_set_position, registry_reset_position
 
@@ -30,7 +32,10 @@ module RegistryController
         )
     end
 
-    render_detail(entry; error = nothing) = html(:admin, "registry/show"; entry, error)
+    render_detail(entry; error = nothing) = html(
+        :admin, "registry/show";
+        entry, error, linked = linked_reports(entry[:license_number]), categories = load_categories(),
+    )
 
     function registry_detail()
         entry = registry_entry(Router.params(:license))

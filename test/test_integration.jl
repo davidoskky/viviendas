@@ -317,10 +317,53 @@ else
             SearchLight.save!(Report(; status, category = "rent_abuse", report_scope = "zone", zone = "ensanche"))
         end
         rc = report_counts()
-        @test rc.total == 2 && rc.by_category == [(key = "rent_abuse", n = 2)] && rc.by_zone == [(key = "ensanche", n = 2)]
+        @test rc.total == 2 && rc.unlisted == 0 && rc.by_category == [(key = "rent_abuse", n = 2)] && rc.by_zone == [(key = "ensanche", n = 2)]
         @test shown_count(2) === nothing && shown_count(0) == 0 && shown_count(5) == 5
 
         SearchLight.query("DELETE FROM reports")
+        SearchLight.query("DELETE FROM registered_accommodations")
+        SearchLight.query("DELETE FROM reat_history")
+    end
+
+    @testset "report ↔ REAT links" begin
+        using Dates
+        using ReatImport: parse_reat, load_accommodations!
+        using ReatLink
+        using RegistryModel: set_manual_position!
+        snapshot, rows, _ = parse_reat(REAT_SAMPLE)
+        load_accommodations!(snapshot, rows)   # VUT-CO-002116: "CALLE PELAMIOS, Nº 1-3 BLOQUE 2 -, PISO 2º LETRA M"
+        set_manual_position!("VUT-CO-002116", 42.883, -8.53, nothing)
+
+        flat = Report(
+            category = "tourist_flat_unlicensed", street = "Rúa Pelamios", street_number = "1",
+            floor = "2º", door = "m", latitude = 42.8831, longitude = -8.5301,
+        )
+        s = reat_suggestions(flat)
+        @test first(s).license == "VUT-CO-002116" && first(s).match == :flat
+        @test 0 < first(s).distance < 20
+        flat.floor = "3º"
+        @test first(reat_suggestions(flat)).match == :building           # same portal, other floor
+        far = Report(category = "other", street = "Rúa do Franco", street_number = "1", latitude = 42.0, longitude = -8.0)
+        @test isempty(reat_suggestions(far))
+        near = Report(category = "other", latitude = 42.8832, longitude = -8.5302)  # no address, 25 m away
+        @test only(reat_suggestions(near)).match == :nearby
+        flat.license_number = "VUT-CO-002116"
+        @test isempty(reat_suggestions(flat))                            # the linked one is not suggested again
+
+        @test license_status("VUT-CO-002116").entry[:name] == "PISO \"PELAMIOS\""
+        st = license_status("VUT-CO-999999")
+        @test isnothing(st.entry) && isnothing(st.last_seen)
+        # A licence that left the REAT is still known from the kept snapshots
+        load_accommodations!(snapshot + Month(1), rows[1:1])
+        st = license_status("VUT-CO-002116")
+        @test isnothing(st.entry) && st.last_seen == snapshot
+        @test !("VUT-CO-002116" in listed_licenses())
+
+        saved = SearchLight.save!(flat)
+        @test only(linked_reports("VUT-CO-002116"))[:id] == string(saved.id)
+
+        SearchLight.query("DELETE FROM reports")
+        SearchLight.query("DELETE FROM accommodation_positions")
         SearchLight.query("DELETE FROM registered_accommodations")
         SearchLight.query("DELETE FROM reat_history")
     end

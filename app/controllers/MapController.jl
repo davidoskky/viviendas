@@ -10,6 +10,7 @@ module MapController
 
     using ReportModel
     using RegistryModel
+    using ReatLink: listed_licenses
 
     export index, public_geojson, registry_geojson, buildings
 
@@ -73,7 +74,9 @@ module MapController
             SearchLight.find(Report, SQLWhereExpression("status = ?", "approved")),
         )
         return Genie.Renderer.Json.json(
-            ReportModel.public_geojson(reports; categories = load_categories(), zones = load_zones());
+            ReportModel.public_geojson(
+                reports; categories = load_categories(), zones = load_zones(), listed = listed_licenses(),
+            );
             headers = Genie.Renderer.HTTPHeaders(["Cache-Control" => "public, max-age=300"]),
         )
     end

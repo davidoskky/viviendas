@@ -25,6 +25,15 @@
       <dd>$(isnothing(vars(:entry)[:latitude]) ? "—" : string(vars(:entry)[:latitude], ", ", vars(:entry)[:longitude]))</dd>
       <dt>$(Main.I18n.t("admin.registry.col.snapshot"))</dt>
       <dd>$(vars(:entry)[:snapshot])</dd>
+      <dt>$(Main.I18n.t("admin.reat.linked_reports"))</dt>
+      <dd>
+        <% isempty(vars(:linked)) ? "—" : join(map(vars(:linked)) do l
+          label = Main.ReportModel.category_label(vars(:categories), l[:category], Main.I18n.current_locale())
+          unit = join(filter(!isnothing, [l[:street], l[:street_number], l[:floor], l[:door]]), " ")
+          "<a href=\"/admin/reports/$(l[:id])\">" * Main.ViewHelpers.h(label) * "</a> " * Main.ViewHelpers.h(unit) *
+            " <span class=\"badge badge-$(l[:status])\">" * Main.I18n.t("admin.tab." * l[:status]) * "</span>"
+        end, "<br>") %>
+      </dd>
     </dl>
   </section>
 
