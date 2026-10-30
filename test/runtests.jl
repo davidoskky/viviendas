@@ -40,4 +40,5 @@ using ReportModel
     include("test_organization.jl")
     include("test_config.jl")
     include("test_integration.jl")  # self-skips without DATABASE_URL
+    include("test_routes.jl")       # last: loads the controllers into Main, as the app does
 end

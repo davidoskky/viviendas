@@ -98,7 +98,7 @@ module RegistryModel
               longitude = EXCLUDED.longitude, geocoded_address = NULL,
               updated_by = EXCLUDED.updated_by
             """,
-            Any[license, lat, lon, something(user_id, missing)],
+            Any[license, lat, lon, user_id],
         )
         return nothing
     end

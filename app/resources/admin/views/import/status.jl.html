@@ -6,26 +6,25 @@ $(partial("app/resources/admin/views/config/_nav.jl.html"))
   h = Main.ViewHelpers.h
   T = Main.I18n.t
   job = vars(:job)
-  done, total = job[:done], job[:total]
-  body = if !job[:finished]
-    pct = total == 0 ? 0 : round(Int, 100 * done / total)
-    """<p>$(T("admin.import.running")) $done / $(total == 0 ? "…" : total)</p>
+  body = if !job.finished
+    pct = job.total == 0 ? 0 : round(Int, 100 * job.done / job.total)
+    """<p>$(T("admin.import.running")) $(job.done) / $(job.total == 0 ? "…" : job.total)</p>
     <progress max="100" value="$pct" style="width:100%"></progress>
     <p class="hint">$(T("admin.import.running_hint"))</p>
     <meta http-equiv="refresh" content="3" />"""
-  elseif !isnothing(job[:error])
-    "<p class=\"error\">" * T("admin.import.failed") * " " * h(job[:error]) * "</p>"
+  elseif !isnothing(job.error)
+    "<p class=\"error\">" * T("admin.import.failed") * " " * h(job.error) * "</p>"
   else
-    res = job[:result]
+    res = job.result
     review = res.to_review > 0 ?
       "<p>" * replace(T("admin.import.to_review"), "{n}" => string(res.to_review)) *
         " <a href=\"/admin/reports?status=pending&amp;q=REVISAR\">" * T("admin.import.see_review") * "</a></p>" : ""
     """<p class="success-msg">$(replace(T("admin.import.done"), "{created}" => string(res.created), "{skipped}" => string(res.skipped)))</p>
     $review
-    <p><a href="/admin/reports?status=$(job[:approve] ? "approved" : "pending")">$(T("admin.import.see_reports"))</a></p>"""
+    <p><a href="/admin/reports?status=$(job.approve ? "approved" : "pending")">$(T("admin.import.see_reports"))</a></p>"""
   end
   """
-  <h1>$(T("admin.import.title")): $(h(job[:source]))</h1>
+  <h1>$(T("admin.import.title")): $(h(job.source))</h1>
   $body
   """
 end %>

@@ -7,12 +7,9 @@ if !haskey(ENV, "DATABASE_URL")
 else
     using SearchLight
     using SearchLightPostgreSQL
-    using TimeZones, Dates
+    using Dates
 
-    # Same conversion shim startup.jl installs for SearchLight hydration.
-    Base.convert(::Type{DateTime}, z::ZonedDateTime) = DateTime(z)
-
-    SearchLight.connect(Database.parse_database_url(ENV["DATABASE_URL"]))
+    SearchLight.connect(parse_database_url(database_url()))
 
     @testset "report persistence + geom trigger" begin
         report = Report(

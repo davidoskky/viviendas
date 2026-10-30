@@ -9,6 +9,7 @@ module ReportsController
     using Dates
 
     using ReportModel
+    using TextUtils: nonblank
 
     export submit_form, submit_report, thanks
 
@@ -22,10 +23,8 @@ module ReportsController
 
     submit_form() = render_form()
 
+    # CSRF is checked by the route's guard (routes.jl)
     function submit_report()
-        Main.CsrfHelper.validate_csrf(postpayload(:_csrf_token, "")) ||
-            return html("Forbidden"; status = 403)
-
         # Compute IP hash early so it doubles as the rate-limit key
         ip_hash = Main.RequestHelpers.client_ip_hash()
 
@@ -75,24 +74,22 @@ module ReportsController
         report = Report(
             category = category,
             zone = isempty(zone) ? nothing : zone,
-            street = postpayload(:street, nothing) |> strip_or_nothing,
-            street_number = postpayload(:street_number, nothing) |> strip_or_nothing,
-            floor = postpayload(:floor, nothing) |> strip_or_nothing,
-            door = postpayload(:door, nothing) |> strip_or_nothing,
-            postal_code = postpayload(:postal_code, nothing) |> strip_or_nothing,
+            street = nonblank(postpayload(:street, nothing)),
+            street_number = nonblank(postpayload(:street_number, nothing)),
+            floor = nonblank(postpayload(:floor, nothing)),
+            door = nonblank(postpayload(:door, nothing)),
+            postal_code = nonblank(postpayload(:postal_code, nothing)),
             latitude = lat,
             longitude = lon,
             osm_building_id = isempty(osm_id_str) ? nothing : tryparse(Int64, osm_id_str),
-            public_description = postpayload(:description, nothing) |> strip_or_nothing,
+            public_description = nonblank(postpayload(:description, nothing)),
             source_type = source in ReportModel.VALID_SOURCES ? source : nothing,
-            evidence_url = let u = Main.ViewHelpers.safe_url(postpayload(:evidence_url, nothing))
-                isempty(u) ? nothing : u
-            end,
-            submitter_email = postpayload(:submitter_email, nothing) |> strip_or_nothing,
+            evidence_url = nonblank(Main.ViewHelpers.safe_url(postpayload(:evidence_url, nothing))),
+            submitter_email = nonblank(postpayload(:submitter_email, nothing)),
             submitter_ip_hash = ip_hash,
             report_scope = scope,
             units_affected = tryparse(Int, postpayload(:units_affected, "")),
-            license_number = postpayload(:license_number, nothing) |> strip_or_nothing,
+            license_number = nonblank(postpayload(:license_number, nothing)),
             months_vacant = tryparse(Int, postpayload(:months_vacant, "")),
             observed_year = year,
         )
@@ -106,10 +103,6 @@ module ReportsController
         return redirect("/thanks")
     end
 
-    function thanks()
-        return html(:submit, :thanks)
-    end
-
-    strip_or_nothing(s) = (isnothing(s) || isempty(strip(string(s)))) ? nothing : strip(string(s))
+    thanks() = html(:submit, :thanks)
 
 end

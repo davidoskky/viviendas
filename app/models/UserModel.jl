@@ -5,7 +5,7 @@ module UserModel
     using SHA
     using Dates
 
-    export User, find_by_email, find_by_id, list_all, hash_password, verify_password
+    export User, ROLES, is_admin, find_by_email, find_by_id, list_all, hash_password, verify_password
 
     const PBKDF2_ITERATIONS = 120_000
 
@@ -21,23 +21,20 @@ module UserModel
         return f
     end
 
-    mutable struct User <: AbstractModel
-        id::DbId
-        name::String
-        email::String
-        password_hash::String
-        role::String
-        created_at::DateTime
+    # "admin": everything, including users and site configuration;
+    # "member": moderates reports and fixes registry positions.
+    const ROLES = ("admin", "member")
 
-        User(;
-            id = DbId(),
-            name = "",
-            email = "",
-            password_hash = "",
-            role = "member",
-            created_at = now(),
-        ) = new(id, name, email, password_hash, role, created_at)
+    Base.@kwdef mutable struct User <: AbstractModel
+        id::DbId = DbId()
+        name::String = ""
+        email::String = ""
+        password_hash::String = ""
+        role::String = "member"
+        created_at::DateTime = now()
     end
+
+    is_admin(u::User) = u.role == "admin"
 
     SearchLight.table(::Type{User}) = "users"
 

@@ -1,6 +1,9 @@
 module Database
 
-export parse_database_url
+export parse_database_url, database_url
+
+"DATABASE_URL, defaulting to the local development database."
+database_url() = get(ENV, "DATABASE_URL", "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
 
 # Parse a `postgresql://user:pass@host:port/dbname` URL into a SearchLight
 # connection config Dict. On malformed input it errors WITHOUT echoing the URL,

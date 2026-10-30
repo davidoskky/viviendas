@@ -30,8 +30,7 @@ function main(args)
     text = path == "-" ? read(stdin, String) : read(path, String)
     source = isnothing(name_arg) ? basename(path) : split(args[name_arg], "="; limit = 2)[2]
 
-    url = get(ENV, "DATABASE_URL", "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
-    SearchLight.connect(Database.parse_database_url(url))
+    SearchLight.connect(parse_database_url(database_url()))
 
     @info "Importing sheet" path dry_run approve
     # One line per row as it goes (geocoding takes ~1 s per address)

@@ -16,7 +16,8 @@ Directorio de alojamientos del REAT
 
 @testset "REAT parsing" begin
     using Dates
-    using ReatImport: parse_reat, split_fields
+    using ReatImport: parse_reat
+    using TextUtils: split_fields
 
     @test split_fields("\"a;b\";1;;\"x \"\"y\"\"\"") == ["a;b", "1", "", "x \"y\""]
 
@@ -43,7 +44,8 @@ Directorio de alojamientos del REAT
 end
 
 @testset "REAT geocoding helpers" begin
-    using ReatImport: Accommodation, parse_street, geocode_query, parse_photon, needs_geocoding
+    using ReatImport: Accommodation, parse_street, geocode_query, needs_geocoding
+    using Geocoding: parse_photon, same_street
 
     @test parse_street("CALLE PELAMIOS, Nº 16 -, PISO 1º LETRA F") == ("CALLE PELAMIOS", "16")
     @test parse_street("CALLE PELAMIOS, Nº 1-3 BLOQUE 2 -, PISO 2º LETRA M") == ("CALLE PELAMIOS", "1")
@@ -82,7 +84,6 @@ end
     @test parse_photon(franco; expect = "RUA DO FRANCO", number = "99") == (42.87808, -8.54529, "approximate")
     @test isnothing(parse_photon(franco; expect = "Plaza Pena", number = "1"))  # station is not Plaza Pena
 
-    using ReatImport: same_street
     @test same_street("CALLE HORREO", "Rúa do Hórreo")                  # type words and accents ignored
     @test same_street("República Argentina", "Rúa da República Arxentina")  # gl/es spelling
     @test same_street("CALLE CALDERERIA", "Rúa da Caldeirería")
@@ -96,4 +97,7 @@ end
     @test needs_geocoding(a, ("photon", "CALLE Y Nº 2"))       # address changed
     @test !needs_geocoding(a, ("manual", "CALLE Y Nº 2"))      # staff correction always wins
     @test !needs_geocoding(vut(address = "CALLE X Nº 1", lat = 42.88), nothing)  # REAT has coordinates
+    # --regeocode: redo geocoded positions, still never manual ones
+    @test needs_geocoding(a, ("photon", "CALLE X Nº 1"); regeocode = true)
+    @test !needs_geocoding(a, ("manual", "CALLE X Nº 1"); regeocode = true)
 end

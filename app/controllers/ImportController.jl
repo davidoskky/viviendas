@@ -3,48 +3,58 @@ module ImportController
 
     # Admin › Import: upload a mapping sheet (CSV), preview how each row maps,
     # then import in the background (geocoding takes ~1 s per address) with a
-    # self-refreshing status page. Admin role only.
+    # self-refreshing status page. Admin role; access rules are in routes.jl.
 
     using Genie
     using Genie.Router
     using Genie.Renderer.Html
     using Genie.Requests
-    using GenieAuthentication
     using Dates
     using Random
 
+    using Auth: current_user_id
     using SheetImport
 
     export import_form, import_preview, import_run, import_status
 
     const MAX_BYTES = 2_000_000
 
-    # Uploaded sheets waiting for confirmation, and running/finished imports,
-    # keyed by a random token. In memory: a restart drops them (re-upload).
-    const STAGED = Dict{String, NamedTuple}()
-    const JOBS = Dict{String, Dict{Symbol, Any}}()
+    "An uploaded sheet waiting for the admin to confirm the import."
+    struct Staged
+        text::String
+        approve::Bool
+        source::String   # file name, recorded in the reports' notes
+        at::DateTime
+    end
+
+    "A running or finished import, polled by the status page."
+    Base.@kwdef mutable struct ImportJob
+        source::String
+        approve::Bool
+        started::DateTime = now()
+        total::Int = 0        # rows; known once the sheet is planned
+        done::Int = 0
+        finished::Bool = false
+        error::Union{String, Nothing} = nothing
+        result::Union{NamedTuple, Nothing} = nothing   # (; created, skipped, to_review)
+    end
+
+    # Both keyed by a random token. In memory: a restart drops them (re-upload).
+    const STAGED = Dict{String, Staged}()
+    const JOBS = Dict{String, ImportJob}()
     const LOCK = ReentrantLock()
 
-    guard(; post = false) = let r = Main.AdminController.require_admin()
-        isnothing(r) || return r
-        post ? Main.AdminController.check_csrf() : nothing
-    end
     t(k) = Main.I18n.t(k)
+    not_found() = html("Not found"; status = 404)
     valid_token(s) = occursin(r"^[0-9a-f]{32}$", s)
-    running() = lock(() -> any(j -> !j[:finished], values(JOBS)), LOCK)
+    running() = lock(() -> any(j -> !j.finished, values(JOBS)), LOCK)
 
     form_page(; error = nothing) = html(:admin, "import/form"; error, busy = running())
 
-    function import_form()
-        r = guard()
-        isnothing(r) || return r
-        return form_page()
-    end
+    import_form() = form_page()
 
     # POST /admin/import (multipart): stage the file, show the mapping
     function import_preview()
-        r = guard(post = true)
-        isnothing(r) || return r
         infilespayload(:sheet) || return form_page(error = t("admin.import.err_file"))
         file = filespayload(:sheet)
         length(file.data) > MAX_BYTES && return form_page(error = t("admin.import.err_size"))
@@ -60,55 +70,49 @@ module ImportController
 
         token = bytes2hex(rand(RandomDevice(), UInt8, 16))
         approve = postpayload(:approve, "") == "1"
+        source = basename(file.name)
         lock(LOCK) do
             # Drop stagings older than an hour
             filter!(kv -> now() - kv.second.at < Hour(1), STAGED)
-            STAGED[token] = (; text, approve, source = basename(file.name), at = now())
+            STAGED[token] = Staged(text, approve, source, now())
         end
-        return html(:admin, "import/preview"; token, plans, approve, source = basename(file.name), busy = running())
+        return html(:admin, "import/preview"; token, plans, approve, source, busy = running())
     end
 
     # POST /admin/import/:token/run: start the import in the background
     function import_run()
-        r = guard(post = true)
-        isnothing(r) || return r
         token = Router.params(:token)
-        valid_token(token) || return html("Not found"; status = 404)
+        valid_token(token) || return not_found()
         running() && return form_page(error = t("admin.import.err_busy"))
         staged = lock(() -> pop!(STAGED, token, nothing), LOCK)
         isnothing(staged) && return form_page(error = t("admin.import.err_expired"))
 
-        job = Dict{Symbol, Any}(
-            :total => 0, :done => 0, :finished => false, :error => nothing, :result => nothing,
-            :source => staged.source, :approve => staged.approve, :started => now(),
-        )
+        job = ImportJob(source = staged.source, approve = staged.approve)
         lock(() -> (JOBS[token] = job), LOCK)
-        by = GenieAuthentication.get_authentication()
-        @info "Sheet import started" source = staged.source approve = staged.approve by
+        @info "Sheet import started" staged.source staged.approve by = current_user_id()
         @async try
             res = run_import(
-                staged.text; approve = staged.approve, source = staged.source,
-                on_row = (i, n, _) -> lock(() -> (job[:done] = i; job[:total] = n), LOCK),
+                staged.text; staged.approve, staged.source,
+                on_row = (i, n, _) -> lock(() -> (job.done = i; job.total = n), LOCK),
             )
-            lock(() -> (job[:result] = (; res.created, res.skipped, res.to_review)), LOCK)
-            @info "Sheet import finished" source = staged.source res.created res.skipped res.to_review
+            lock(() -> (job.result = (; res.created, res.skipped, res.to_review)), LOCK)
+            @info "Sheet import finished" staged.source res.created res.skipped res.to_review
         catch ex
-            @error "Sheet import failed" source = staged.source exception = (ex, catch_backtrace())
-            lock(() -> (job[:error] = sprint(showerror, ex)), LOCK)
+            @error "Sheet import failed" staged.source exception = (ex, catch_backtrace())
+            lock(() -> (job.error = sprint(showerror, ex)), LOCK)
         finally
-            lock(() -> (job[:finished] = true), LOCK)
+            lock(() -> (job.finished = true), LOCK)
         end
         return redirect("/admin/import/$token")
     end
 
     # GET /admin/import/:token: progress, refreshing until done
     function import_status()
-        r = guard()
-        isnothing(r) || return r
         token = Router.params(:token)
         job = valid_token(token) ? lock(() -> get(JOBS, token, nothing), LOCK) : nothing
-        isnothing(job) && return html("Not found"; status = 404)
-        return html(:admin, "import/status"; job = lock(() -> copy(job), LOCK))
+        isnothing(job) && return not_found()
+        # A snapshot, so the page does not read fields the import is writing
+        return html(:admin, "import/status"; job = lock(() -> deepcopy(job), LOCK))
     end
 
 end

@@ -3,7 +3,8 @@ module ReportModel
 
     using SearchLight
     using Dates
-    using Db
+    using Db: query, positional
+    using TextUtils: nonblank
 
     export Report,
         ReportEvent,
@@ -11,6 +12,7 @@ module ReportModel
         Zone,
         public_geojson,
         set_report_status!,
+        edit_report!,
         load_categories,
         load_zones,
         category_label,
@@ -73,142 +75,69 @@ module ReportModel
     # Inactive categories are kept so existing reports still resolve their label;
     # pass `active_only = true` for anything a user picks from.
     function load_categories(; active_only::Bool = false)::Vector{Category}
-        df = SearchLight.query(
+        rows = query(
             """
-                SELECT slug, label_gl, label_es, array_to_string(scopes, ' ') AS scopes, color, icon
-                FROM categories $(active_only ? "WHERE active" : "")
-                ORDER BY sort_order, slug
+            SELECT slug, label_gl, label_es, array_to_string(scopes, ' ') AS scopes, color, icon
+            FROM categories $(active_only ? "WHERE active" : "")
+            ORDER BY sort_order, slug
             """
         )
         return [
-            Category(
-                string(df[i, :slug]),
-                string(df[i, :label_gl]),
-                string(df[i, :label_es]),
-                split(string(df[i, :scopes])),
-                string(df[i, :color]),
-                string(df[i, :icon]),
-            ) for i in 1:size(df, 1)
+            Category(r[:slug], r[:label_gl], r[:label_es], split(r[:scopes]), r[:color], r[:icon])
+                for r in rows
         ]
     end
 
-    function load_zones()::Vector{Zone}
-        df = SearchLight.query("SELECT slug, name FROM zones ORDER BY sort_order, name")
-        return [Zone(string(df[i, :slug]), string(df[i, :name])) for i in 1:size(df, 1)]
-    end
+    load_zones()::Vector{Zone} =
+        [Zone(r[:slug], r[:name]) for r in query("SELECT slug, name FROM zones ORDER BY sort_order, name")]
 
     # ── Reports ───────────────────────────────────────────────────────────────────
 
-    mutable struct Report <: AbstractModel
-        id::DbId
-        status::String
-        category::String
-        zone::Union{String, Nothing}
-        street::Union{String, Nothing}
-        street_number::Union{String, Nothing}
-        floor::Union{String, Nothing}
-        door::Union{String, Nothing}
-        postal_code::Union{String, Nothing}
-        latitude::Union{Float64, Nothing}
-        longitude::Union{Float64, Nothing}
-        osm_building_id::Union{Int64, Nothing}
-        public_description::Union{String, Nothing}
-        internal_notes::Union{String, Nothing}
-        source_type::Union{String, Nothing}
-        evidence_url::Union{String, Nothing}
-        submitter_email::Union{String, Nothing}
-        submitter_ip_hash::Union{String, Nothing}
-        report_scope::String
-        units_affected::Union{Int, Nothing}
-        license_number::Union{String, Nothing}
-        months_vacant::Union{Int, Nothing}
-        observed_year::Union{Int, Nothing}
-        created_at::DateTime
-        updated_at::DateTime
-        reviewed_at::Union{DateTime, Nothing}
-        reviewed_by::Union{String, Nothing}  # UUID stored as string; Union{DbId,Nothing} breaks SearchLight hydration
-
-        Report(;
-            id = DbId(),
-            status = "pending",
-            category = "other",
-            zone = nothing,
-            street = nothing,
-            street_number = nothing,
-            floor = nothing,
-            door = nothing,
-            postal_code = nothing,
-            latitude = nothing,
-            longitude = nothing,
-            osm_building_id = nothing,
-            public_description = nothing,
-            internal_notes = nothing,
-            source_type = nothing,
-            evidence_url = nothing,
-            submitter_email = nothing,
-            submitter_ip_hash = nothing,
-            report_scope = "flat",
-            units_affected = nothing,
-            license_number = nothing,
-            months_vacant = nothing,
-            observed_year = nothing,
-            created_at = now(),
-            updated_at = now(),
-            reviewed_at = nothing,
-            reviewed_by = nothing,
-        ) = new(
-            id,
-            status,
-            category,
-            zone,
-            street,
-            street_number,
-            floor,
-            door,
-            postal_code,
-            latitude,
-            longitude,
-            osm_building_id,
-            public_description,
-            internal_notes,
-            source_type,
-            evidence_url,
-            submitter_email,
-            submitter_ip_hash,
-            report_scope,
-            units_affected,
-            license_number,
-            months_vacant,
-            observed_year,
-            created_at,
-            updated_at,
-            reviewed_at,
-            reviewed_by,
-        )
+    # Keyword constructors with defaults (`Report(category = "empty_flat", …)`);
+    # SearchLight builds empty instances with `Report()` before hydrating them.
+    # UUIDs that may be NULL are kept as strings: Union{DbId, Nothing} breaks
+    # SearchLight's hydration.
+    Base.@kwdef mutable struct Report <: AbstractModel
+        id::DbId = DbId()
+        status::String = "pending"
+        category::String = "other"
+        zone::Union{String, Nothing} = nothing
+        street::Union{String, Nothing} = nothing
+        street_number::Union{String, Nothing} = nothing
+        floor::Union{String, Nothing} = nothing
+        door::Union{String, Nothing} = nothing
+        postal_code::Union{String, Nothing} = nothing
+        latitude::Union{Float64, Nothing} = nothing
+        longitude::Union{Float64, Nothing} = nothing
+        osm_building_id::Union{Int64, Nothing} = nothing
+        public_description::Union{String, Nothing} = nothing
+        internal_notes::Union{String, Nothing} = nothing
+        source_type::Union{String, Nothing} = nothing
+        evidence_url::Union{String, Nothing} = nothing
+        submitter_email::Union{String, Nothing} = nothing
+        submitter_ip_hash::Union{String, Nothing} = nothing
+        report_scope::String = "flat"
+        units_affected::Union{Int, Nothing} = nothing
+        license_number::Union{String, Nothing} = nothing
+        months_vacant::Union{Int, Nothing} = nothing
+        observed_year::Union{Int, Nothing} = nothing
+        created_at::DateTime = now()
+        updated_at::DateTime = now()
+        reviewed_at::Union{DateTime, Nothing} = nothing
+        reviewed_by::Union{String, Nothing} = nothing
     end
 
     SearchLight.table(::Type{Report}) = "reports"
 
-    mutable struct ReportEvent <: AbstractModel
-        id::DbId
-        report_id::DbId
-        user_id::Union{String, Nothing}  # UUID stored as string; Union{DbId,Nothing} breaks SearchLight hydration
-        event_type::String
-        old_status::Union{String, Nothing}
-        new_status::Union{String, Nothing}
-        note::Union{String, Nothing}
-        created_at::DateTime
-
-        ReportEvent(;
-            id = DbId(),
-            report_id = DbId(),
-            user_id = nothing,
-            event_type = "",
-            old_status = nothing,
-            new_status = nothing,
-            note = nothing,
-            created_at = now(),
-        ) = new(id, report_id, user_id, event_type, old_status, new_status, note, created_at)
+    Base.@kwdef mutable struct ReportEvent <: AbstractModel
+        id::DbId = DbId()
+        report_id::DbId = DbId()
+        user_id::Union{String, Nothing} = nothing
+        event_type::String = ""
+        old_status::Union{String, Nothing} = nothing
+        new_status::Union{String, Nothing} = nothing
+        note::Union{String, Nothing} = nothing
+        created_at::DateTime = now()
     end
 
     SearchLight.table(::Type{ReportEvent}) = "report_events"
@@ -223,35 +152,74 @@ module ReportModel
             m::Union{Report, ReportEvent},
             ex::SearchLight.TypeConversionException,
         )
-        ft = fieldtype(typeof(m), ex.field)
-        # Unwrap Union{T, Nothing} → T so we can convert numeric types (e.g. Int32 → Int64)
-        inner = ft isa Union ? (ft.a === Nothing ? ft.b : ft.a) : ft
+        # Union{T, Nothing} → T, to convert numeric types (e.g. Int32 → Int64)
+        inner = Base.nonnothingtype(fieldtype(typeof(m), ex.field))
         val = try
             convert(inner, ex.value)
         catch
-
             ex.value
         end
         setfield!(m, ex.field, val)
         return m
     end
 
-    # Update a report's status in-place and return a corresponding audit event ready to save.
-    # Caller must persist both the report and the returned event.
-    function set_report_status!(report::Report, new_status::String, reviewer_id, note)::ReportEvent
+    """
+        set_report_status!(report, new_status, reviewer_id, note) -> ReportEvent
+
+    Change the status in place and return the audit event; the caller saves
+    both. `reviewer_id` is the staff user's id as a string, or `nothing`.
+    """
+    function set_report_status!(
+            report::Report, new_status::String, reviewer_id::Union{String, Nothing}, note,
+        )::ReportEvent
         event = ReportEvent(
             report_id = report.id,
-            user_id = isnothing(reviewer_id) ? nothing : string(reviewer_id),
+            user_id = reviewer_id,
             event_type = "status_change",
             old_status = report.status,
             new_status = new_status,
-            note = isnothing(note) ? nothing :
-                (isempty(strip(string(note))) ? nothing : strip(string(note))),
+            note = nonblank(note),
         )
         report.status = new_status
         report.reviewed_at = now()
-        report.reviewed_by = isnothing(reviewer_id) ? nothing : string(reviewer_id)
+        report.reviewed_by = reviewer_id
         return event
+    end
+
+    # Fields staff edit on the report page, with the type of the numeric ones.
+    const TEXT_FIELDS = (
+        :zone, :street, :street_number, :floor, :door, :postal_code, :license_number,
+        :public_description, :internal_notes, :evidence_url,
+    )
+    const NUMBER_FIELDS = (
+        :latitude => Float64, :longitude => Float64, :units_affected => Int,
+        :months_vacant => Int, :observed_year => Int,
+    )
+
+    """
+        edit_report!(report, form) -> report
+
+    Apply the admin edit form (field name → submitted string). A field absent
+    from `form` is left alone and an emptied one is cleared, except category
+    and scope, which are required. A number that does not parse keeps the old
+    value. Saving can still fail on the location constraint (e.g. a point
+    report without coordinates).
+    """
+    function edit_report!(report::Report, form::AbstractDict)
+        for key in (:category, :report_scope)
+            v = nonblank(get(form, key, nothing))
+            isnothing(v) || setproperty!(report, key, v)
+        end
+        for key in TEXT_FIELDS
+            haskey(form, key) && setproperty!(report, key, nonblank(form[key]))
+        end
+        for (key, T) in NUMBER_FIELDS
+            haskey(form, key) || continue
+            s = nonblank(form[key])
+            v = isnothing(s) ? nothing : tryparse(T, s)
+            (isnothing(s) || !isnothing(v)) && setproperty!(report, key, v)
+        end
+        return report
     end
 
     "Street and number as one line, e.g. \"Rúa do Franco 42\"; empty when unknown."
@@ -403,10 +371,8 @@ module ReportModel
     "Number of reports per status with the same filters (for the list tabs)."
     function status_counts(; filters...)
         clauses, values = report_filters(; filters...)
-        # `?` → $1, $2, … for the parameterised query
-        n = Ref(0)
-        where = replace(join(clauses, " AND "), "?" => _ -> "\$$(n[] += 1)")
-        rows = Db.query(
+        where = positional(join(clauses, " AND "))
+        rows = query(
             "SELECT status::text AS status, count(*) AS n FROM reports " *
                 (isempty(where) ? "" : "WHERE " * where) * " GROUP BY status",
             values,

@@ -41,8 +41,7 @@ function main(args)
     snapshot, rows, skipped = parse_reat(text; municipality)
     @info "Parsed REAT" snapshot municipality = something(municipality, "all") rows = length(rows) skipped_without_license = skipped
 
-    url = get(ENV, "DATABASE_URL", "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
-    SearchLight.connect(Database.parse_database_url(url))
+    SearchLight.connect(parse_database_url(database_url()))
     n = load_accommodations!(snapshot, rows)
     @info "registered_accommodations replaced" snapshot rows = n
     geocode || return nothing

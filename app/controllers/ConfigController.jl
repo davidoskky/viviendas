@@ -1,50 +1,41 @@
 __precompile__(false)
 module ConfigController
 
-    # Admin-only configuration: categories, zones, about/privacy texts.
+    # Site configuration (admin role): categories, zones, about/privacy texts.
+    # Access rules are in routes.jl (see Auth).
 
     using Genie
     using Genie.Router
     using Genie.Renderer.Html
     using Genie.Requests
-    using GenieAuthentication
 
+    using Auth: current_user_id
     using ConfigModel
+    using ReportModel: VALID_SCOPES
 
     export categories_index, category_form, category_create, category_update, category_delete,
         zones_index, zone_create, zone_update, zone_delete,
         texts_index, text_save, text_reset
 
-    # Auth helpers from AdminController (login + admin role, CSRF)
-    guard(; post = false) = let r = Main.AdminController.require_admin()
-        isnothing(r) || return r
-        post ? Main.AdminController.check_csrf() : nothing
-    end
-    uid() = (u = GenieAuthentication.get_authentication(); isnothing(u) ? nothing : string(u))
     t(k) = Main.I18n.t(k)
+    not_found() = html("Not found"; status = 404)
 
     # ── Categories ───────────────────────────────────────────────────────────────
 
-    function categories_index()
-        r = guard()
-        isnothing(r) || return r
-        return html(:admin, "config/categories"; category_list = category_rows())
-    end
+    categories_index() = html(:admin, "config/categories"; category_list = category_rows())
 
     # GET /admin/categories/new and /admin/categories/:slug
     function category_form()
-        r = guard()
-        isnothing(r) || return r
         slug = Router.params(:slug, "")
         slug == "new" && (slug = "")   # whichever route matched /admin/categories/new
         row = isempty(slug) ? nothing : category_row(slug)
-        !isempty(slug) && isnothing(row) && return html("Not found"; status = 404)
+        !isempty(slug) && isnothing(row) && return not_found()
         return render_category(row, isnothing(row); errors = String[])
     end
 
     render_category(row, is_new; errors) = html(
         :admin, "config/category"; category = row, is_new, errors,
-        icon_names = ICON_NAMES, scope_names = Main.ReportModel.VALID_SCOPES,
+        icon_names = ICON_NAMES, scope_names = VALID_SCOPES,
     )
 
     # Separate handlers for create and update: Genie's Router.params also holds
@@ -54,8 +45,6 @@ module ConfigController
     category_update() = category_save(is_new = false)
 
     function category_save(; is_new::Bool)
-        r = guard(post = true)
-        isnothing(r) || return r
         slug = is_new ? "" : Router.params(:slug)
         form = postpayload()
         is_new || (form[:slug] = slug)
@@ -74,8 +63,6 @@ module ConfigController
     end
 
     function category_delete()
-        r = guard(post = true)
-        isnothing(r) || return r
         delete_category!(Router.params(:slug))  # refused (no-op) if the category is in use
         return redirect("/admin/categories")
     end
@@ -84,31 +71,21 @@ module ConfigController
 
     zones_page(; error = nothing) = html(:admin, "config/zones"; zone_list = zone_rows(), error)
 
-    function zones_index()
-        r = guard()
-        isnothing(r) || return r
-        return zones_page()
-    end
+    zones_index() = zones_page()
 
     sort_order() = something(tryparse(Int, postpayload(:sort_order, "0")), 0)
 
     function zone_create()
-        r = guard(post = true)
-        isnothing(r) || return r
         err = add_zone!(postpayload(:name, ""), sort_order())
         return isnothing(err) ? redirect("/admin/zones") : zones_page(error = t(err))
     end
 
     function zone_update()
-        r = guard(post = true)
-        isnothing(r) || return r
         err = update_zone!(Router.params(:slug), postpayload(:name, ""), sort_order())
         return isnothing(err) ? redirect("/admin/zones") : zones_page(error = t(err))
     end
 
     function zone_delete()
-        r = guard(post = true)
-        isnothing(r) || return r
         delete_zone!(Router.params(:slug))  # refused (no-op) if the zone is in use
         return redirect("/admin/zones")
     end
@@ -154,32 +131,28 @@ module ConfigController
         end
     end
 
+    const LOCALES = ("gl", "es")
+
     function texts_index()
-        r = guard()
-        isnothing(r) || return r
         page = Router.params(:page, "about")
-        page in PAGES || return html("Not found"; status = 404)
+        page in PAGES || return not_found()
         texts = Dict(
-            l => (custom = page_text(page, l), default = default_text(page, l)) for l in ("gl", "es")
+            l => (custom = page_text(page, l), default = default_text(page, l)) for l in LOCALES
         )
         return html(:admin, "config/texts"; text_page = page, texts, text_pages = collect(PAGES))
     end
 
     function text_save()
-        r = guard(post = true)
-        isnothing(r) || return r
         page, locale = Router.params(:page), postpayload(:locale, "")
-        (page in PAGES && locale in ("gl", "es")) || return html("Not found"; status = 404)
+        (page in PAGES && locale in LOCALES) || return not_found()
         body = strip(postpayload(:body, ""))
-        isempty(body) ? reset_page_text!(page, locale) : save_page_text!(page, locale, body, uid())
+        isempty(body) ? reset_page_text!(page, locale) : save_page_text!(page, locale, body, current_user_id())
         return redirect("/admin/texts/$page")
     end
 
     function text_reset()
-        r = guard(post = true)
-        isnothing(r) || return r
         page, locale = Router.params(:page), postpayload(:locale, "")
-        (page in PAGES && locale in ("gl", "es")) || return html("Not found"; status = 404)
+        (page in PAGES && locale in LOCALES) || return not_found()
         reset_page_text!(page, locale)
         return redirect("/admin/texts/$page")
     end

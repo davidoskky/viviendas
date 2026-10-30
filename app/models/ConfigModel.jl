@@ -32,8 +32,10 @@ module ConfigModel
         """
     )
 
-    category_row(slug) = let rows = Base.filter(r -> r[:slug] == slug, category_rows())
-        isempty(rows) ? nothing : only(rows)
+    function category_row(slug)
+        rows = category_rows()
+        i = findfirst(r -> r[:slug] == slug, rows)
+        return isnothing(i) ? nothing : rows[i]
     end
 
     """
@@ -131,7 +133,7 @@ module ConfigModel
     end
 
     function delete_zone!(slug)
-        z = Base.filter(r -> r[:slug] == slug, zone_rows())
+        z = filter(r -> r[:slug] == slug, zone_rows())
         (isempty(z) || only(z)[:reports] > 0) && return false
         query("DELETE FROM zones WHERE slug = \$1", Any[slug])
         return true
@@ -154,7 +156,7 @@ module ConfigModel
             ON CONFLICT (page, locale) DO UPDATE SET body = EXCLUDED.body,
               updated_by = EXCLUDED.updated_by, updated_at = now()
             """,
-            Any[page, locale, body, something(user_id, missing)],
+            Any[page, locale, body, user_id],
         )
         return nothing
     end

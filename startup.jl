@@ -30,9 +30,7 @@ end
 include(joinpath(@__DIR__, "config", "initializers", "database.jl"))
 using .Database
 
-let url = get(ENV, "DATABASE_URL", "postgresql://viviendas:viviendas_dev@localhost:5432/viviendas")
-    SearchLight.connect(Database.parse_database_url(url))
-end
+SearchLight.connect(parse_database_url(database_url()))
 
 # ── CSRF helper ───────────────────────────────────────────────────────────────
 
@@ -104,7 +102,7 @@ let email = get(ENV, "ADMIN_EMAIL", ""), password = get(ENV, "ADMIN_INITIAL_PASS
                     name = get(ENV, "ADMIN_NAME", "Admin"),
                     email = email,
                     password_hash = UserModel.hash_password(password),
-                    role = "admin",
+                    role = "admin",   # see UserModel.ROLES
                 ),
             )
             @info "Admin user created: $email"
@@ -114,4 +112,4 @@ end
 
 # ── Start ─────────────────────────────────────────────────────────────────────
 
-up(8000, "0.0.0.0", async = isinteractive())
+up(Genie.config.server_port, Genie.config.server_host, async = isinteractive())

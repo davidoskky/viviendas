@@ -11,14 +11,14 @@ module SheetImport
     #   Categoria 1 → scope (Piso Concreto: flat, Edificio: building, Lugar
     #     Público: place); a row without a street is a zone observation.
     #   Categoría 2 → category; "Outro" is inferred from the observation text.
-    #   Addresses are geocoded with Photon (see ReatImport).
+    #   Addresses are geocoded with Photon (see Geocoding).
     # Every adjustment is recorded in the report's internal notes.
 
     using Dates
-    using Unicode
     using SearchLight
     using ReportModel
-    using ReatImport: split_fields, photon_geocode
+    using Geocoding: address_query, photon_geocode
+    using TextUtils: squish, fold, split_fields
 
     export SheetRow, Plan, parse_sheet, plan_row, plan_sheet, run_import
 
@@ -46,8 +46,8 @@ module SheetImport
         notes::Vector{String}
     end
 
-    clean(s) = (t = replace(strip(s), r"\s+" => " "); isempty(t) || uppercase(t) in ("N/A", "-") ? nothing : String(t))
-    fold(s) = Unicode.normalize(s; stripmark = true, casefold = true)
+    # Cell value; the sheet's "N/A" and "-" placeholders count as empty.
+    cell(s) = (t = squish(s); !isnothing(t) && uppercase(t) in ("N/A", "-") ? nothing : t)
 
     """
         parse_sheet(text) -> Vector{SheetRow}
@@ -63,7 +63,7 @@ module SheetImport
             f = split_fields(line; delim = ',')
             length(f) < 10 && append!(f, fill("", 10 - length(f)))
             fold(strip(f[1])) == fold("Zona/Barrio") && continue
-            v = clean.(f[1:10])
+            v = cell.(f[1:10])
             all(isnothing, v[2:10]) && continue
             door = join(filter(!isnothing, v[5:6]), " ")
             push!(rows, SheetRow(i, v[1], v[2], v[3], v[4], isempty(door) ? nothing : door, v[7], v[8], v[9], v[10]))
@@ -135,7 +135,7 @@ module SheetImport
                 push!(notes, "categoría orixinal $(category) non admite zona: gardado como 'other'")
                 category = "other"
             else
-                alt = first(Base.filter(!=("zone"), cat.scopes))
+                alt = first(filter(!=("zone"), cat.scopes))
                 push!(notes, "alcance $(scope) → $(alt) (o que admite $(category))")
                 scope = alt
             end
@@ -144,13 +144,9 @@ module SheetImport
         m = isnothing(row.observation) ? nothing : match(r"\((\d{4})\)", row.observation)
         year = isnothing(m) ? nothing : parse(Int, m[1])
 
-        query = nothing
-        if scope != "zone"
-            number = isnothing(row.number) || occursin(r"^S/?N$"i, row.number) ? nothing : row.number
-            head = join(Base.filter(!isnothing, [row.street, number]), " ")
-            tail = join(Base.filter(!isnothing, [row.postal_code, "Santiago de Compostela"]), " ")
-            query = "$head, $tail"
-        end
+        # "S/N" (sin número): no house number to ask for
+        number = isnothing(row.number) || occursin(r"^S/?N$"i, row.number) ? nothing : row.number
+        query = scope == "zone" ? nothing : address_query(row.street, number, row.postal_code)
         return Plan(row, scope, category, zone, year, query, notes)
     end
 
