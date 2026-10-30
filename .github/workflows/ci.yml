@@ -39,6 +39,10 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://viviendas:viviendas_dev@localhost:5432/viviendas
+      # Runners differ in CPU model, and native-only precompile caches are
+      # rejected on a different CPU, so a restored cache was often recompiled
+      # from scratch (~6 min). Generic targets, as in the Dockerfile.
+      JULIA_CPU_TARGET: "generic;sandybridge,-xsaveopt,clone_all;haswell,-rdrnd,base(1);x86-64-v4,-rdrnd,base(1)"
 
     steps:
       - uses: actions/checkout@v7
