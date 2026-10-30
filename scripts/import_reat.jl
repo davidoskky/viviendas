@@ -5,6 +5,8 @@
 #   julia --project scripts/import_reat.jl file.csv        # local copy instead
 #   julia --project scripts/import_reat.jl --all [source]  # every municipality
 #   julia --project scripts/import_reat.jl --no-geocode    # skip geocoding
+#   julia --project scripts/import_reat.jl --regeocode     # redo all geocoded positions
+#                                                          # (manual ones are kept)
 #
 # Geocoding runs at one request per second; the first run takes ~10 minutes,
 # later ones only geocode new or changed addresses.
@@ -45,7 +47,7 @@ function main(args)
     @info "registered_accommodations replaced" snapshot rows = n
     geocode || return nothing
     @info "Geocoding entries without coordinates (1 request/second)"
-    counts = geocode_missing!(rows)
+    counts = geocode_missing!(rows; regeocode = "--regeocode" in args)
     return @info "Geocoding done" counts...
 end
 

@@ -136,7 +136,7 @@ else
         load_accommodations!(snapshot, rows)
 
         calls = String[]
-        stub(q) = (push!(calls, q); (42.8801, -8.5401, "house"))
+        stub(q, expect, number) = (push!(calls, q); (42.8801, -8.5401, "house"))
         c = geocode_missing!(rows; geocode = stub, pause = 0)
         @test c.geocoded == 1 && c.house == 1          # only the VUT, which has no coordinates
         @test calls == ["CALLE PELAMIOS 1, 15703 Santiago de Compostela"]
@@ -149,7 +149,11 @@ else
 
         # A miss is remembered too, so it is not retried every month
         SearchLight.query("DELETE FROM accommodation_positions")
-        @test geocode_missing!(rows; geocode = q -> nothing, pause = 0).not_found == 1
+        @test geocode_missing!(rows; geocode = (q, e, n) -> nothing, pause = 0).not_found == 1
+        # --regeocode redoes geocoded positions (here: the remembered miss)
+        @test geocode_missing!(rows; geocode = stub, pause = 0, regeocode = true).geocoded == 1
+        SearchLight.query("DELETE FROM accommodation_positions")
+        @test geocode_missing!(rows; geocode = (q, e, n) -> nothing, pause = 0).not_found == 1
         @test geocode_missing!(rows; geocode = stub, pause = 0).geocoded == 0
         @test isnothing(registry_entry("VUT-CO-002116")[:latitude])
 

@@ -148,9 +148,13 @@ backup:
     ssh {{host}} "cd {{dir}} && {{compose}} exec -T db pg_dump -U viviendas viviendas" > "$file"
     echo "Saved $file ($(du -h "$file" | cut -f1))"
 
-# Refresh the REAT registry copy from Turismo de Galicia (published monthly)
-import-reat:
-    ssh {{host}} 'cd {{dir}} && {{compose}} exec -T app julia --project scripts/import_reat.jl'
+# Refresh the REAT registry (monthly). Flags: --regeocode redoes geocoded positions
+import-reat *flags:
+    ssh {{host}} 'cd {{dir}} && {{compose}} exec -T app julia --project scripts/import_reat.jl {{flags}}'
+
+# Import a mapping sheet (CSV) as reports. Flags: --dry-run, --approve (already validated)
+import-sheet file *flags:
+    ssh {{host}} 'podman exec -i viviendas_app_1 julia --project scripts/import_sheet.jl {{flags}} --name={{file_name(file)}} -' < {{file}}
 
 # Open an interactive psql shell on the production database
 psql:

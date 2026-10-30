@@ -71,6 +71,25 @@ end
     @test isnothing(parse_photon(feature(-4.09, 38.68)))      # outside Santiago = wrong match
     @test isnothing(parse_photon("""{"features":[]}"""))
 
+    # Real answer shape for "Rúa do Franco 42, 15702 Santiago de Compostela":
+    # the top hit is the railway station (named "Santiago de Compostela", on
+    # Rúa do Hórreo); the right street comes further down.
+    franco = """{"features":[
+    {"geometry":{"coordinates":[-8.544763,42.8707339]},"properties":{"name":"Santiago de Compostela","street":"Rúa do Hórreo"}},
+    {"geometry":{"coordinates":[-8.54529,42.87808]},"properties":{"name":"A Taberna do Bispo","street":"Rúa do Franco","housenumber":"37"}},
+    {"geometry":{"coordinates":[-8.54567,42.87796]},"properties":{"street":"Rúa do Franco","housenumber":"42"}}]}"""
+    @test parse_photon(franco; expect = "Rúa do Franco", number = "42") == (42.87796, -8.54567, "house")
+    @test parse_photon(franco; expect = "RUA DO FRANCO", number = "99") == (42.87808, -8.54529, "approximate")
+    @test isnothing(parse_photon(franco; expect = "Plaza Pena", number = "1"))  # station is not Plaza Pena
+
+    using ReatImport: same_street
+    @test same_street("CALLE HORREO", "Rúa do Hórreo")                  # type words and accents ignored
+    @test same_street("República Argentina", "Rúa da República Arxentina")  # gl/es spelling
+    @test same_street("CALLE CALDERERIA", "Rúa da Caldeirería")
+    @test !same_street("Rúa do Franco", "Rúa do Hórreo")
+    @test !same_street("San Pedro de Mezonzo", "Rúa de San Lázaro")       # one shared word is not enough
+    @test !same_street("A Rosa", "Rúa da República Arxentina")
+
     a = vut(address = "CALLE X Nº 1")
     @test needs_geocoding(a, nothing)                          # never geocoded
     @test !needs_geocoding(a, ("photon", "CALLE X Nº 1"))      # same address: reuse (hit or miss)

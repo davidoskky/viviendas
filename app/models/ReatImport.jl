@@ -10,6 +10,7 @@ module ReatImport
     # numbers are not, coordinates use a decimal comma ("-8,54352").
 
     using Dates
+    using Unicode
     using HTTP
     using JSON3
     using SearchLight
@@ -35,8 +36,9 @@ module ReatImport
         longitude::Union{Float64, Nothing}
     end
 
-    # Split one `;`-separated line, honouring double quotes ("" is a literal quote).
-    function split_fields(line::AbstractString)::Vector{String}
+    # Split one delimited line (REAT: `;`), honouring double quotes ("" is a
+    # literal quote). Quoted fields cannot span lines; neither file needs that.
+    function split_fields(line::AbstractString; delim::Char = ';')::Vector{String}
         fields = String[]
         buf = IOBuffer()
         inquotes = false
@@ -57,7 +59,7 @@ module ReatImport
                 end
             elseif c == '"'
                 inquotes = true
-            elseif c == ';'
+            elseif c == delim
                 push!(fields, String(take!(buf)))
             else
                 write(buf, c)
@@ -224,26 +226,96 @@ module ReatImport
         return "$head, $tail"
     end
 
-    """
-        parse_photon(body) -> (lat, lon, accuracy) or nothing
+    "The street (or, for rural entries, place) a geocoding result must be on."
+    function geocode_expect(a::Accommodation)
+        street, _ = parse_street(a.address)
+        return something(street, place_name(a.locality), place_name(a.parish), Some(nothing))
+    end
 
-    Read Photon's GeoJSON answer. A hit outside Santiago counts as no hit;
-    a hit without a house number is only 'approximate'.
+    # Street types and small words, ignored when comparing street names.
+    const STREET_WORDS = Set(
+        split(
+            "rua r calle c avenida avda av praza plaza prz pza travesia trav lugar camino " *
+                "carretera estrada ruela rolda ronda paseo pasaxe pasaje costa " *
+                "do da dos das de del la el los las o a os as e y"
+        )
+    )
+
+    fold(s) = Unicode.normalize(s; stripmark = true, casefold = true)
+    street_words(s) = [t for t in split(replace(fold(s), r"[^a-z0-9]+" => " ")) if !(t in STREET_WORDS)]
+
+    function edit_distance(a::AbstractString, b::AbstractString)
+        a, b = collect(a), collect(b)
+        d = collect(0:length(b))
+        for i in 1:length(a)
+            prev, d[1] = d[1], i
+            for j in 1:length(b)
+                prev, d[j + 1] = d[j + 1], min(d[j + 1] + 1, d[j] + 1, prev + (a[i] == b[j] ? 0 : 1))
+            end
+        end
+        return d[end]
+    end
+
+    # Equal, or (for longer words) one letter apart per five, which absorbs
+    # Galician/Spanish spellings: "argentina" ~ "arxentina", "caldereria" ~ "caldeireria".
+    same_word(a, b) = a == b ||
+        (min(length(a), length(b)) >= 5 && edit_distance(a, b) <= max(1, min(length(a), length(b)) ÷ 5))
+
     """
-    function parse_photon(body::AbstractString)
-        features = get(JSON3.read(body), :features, [])
-        isempty(features) && return nothing
-        f = features[1]
-        lon, lat = Float64.(f.geometry.coordinates)
-        in_santiago(lat, lon) || return nothing
-        accuracy = haskey(f.properties, :housenumber) ? "house" : "approximate"
+        same_street(asked, found) -> Bool
+
+    Whether a geocoder result's street or name `found` is the street that was
+    `asked` for: it must contain the asked street's significant words (two of
+    them, if there are two or more). Guards against matches on other parts of
+    the query, e.g. "Santiago de Compostela" matching the railway station.
+    """
+    function same_street(asked, found)
+        (isnothing(asked) || isnothing(found)) && return false
+        a, f = street_words(asked), street_words(found)
+        isempty(a) && return true
+        shared = count(w -> any(g -> same_word(w, g), f), a)
+        return shared >= min(2, length(a))
+    end
+
+    # "41 A" / "41A" / "41" → "41a" / "41"
+    norm_number(s) = isnothing(s) ? nothing : lowercase(replace(string(s), r"\s+" => ""))
+
+    """
+        parse_photon(body; expect = nothing, number = nothing) -> (lat, lon, accuracy) or nothing
+
+    Pick a result from Photon's GeoJSON answer (several candidates). Results
+    outside Santiago, or (with `expect`) on a different street than the one
+    asked for, are skipped. A candidate on the right street with the asked
+    house `number` is a 'house' hit; otherwise the first candidate on the right
+    street is 'approximate'. Without `expect`, the first result in Santiago.
+    """
+    function parse_photon(body::AbstractString; expect = nothing, number = nothing)
+        matches = []
+        for f in get(JSON3.read(body), :features, [])
+            lon, lat = Float64.(f.geometry.coordinates)
+            in_santiago(lat, lon) || continue
+            p = f.properties
+            if !isnothing(expect)
+                names = [string(p[k]) for k in (:street, :name, :locality) if haskey(p, k)]
+                any(n -> same_street(expect, n), names) || continue
+            end
+            housenumber = haskey(p, :housenumber) ? norm_number(p.housenumber) : nothing
+            push!(matches, (lat, lon, housenumber))
+        end
+        isempty(matches) && return nothing
+        want = norm_number(number)
+        exact = findfirst(m -> !isnothing(want) && m[3] == want, matches)
+        !isnothing(exact) && return (matches[exact][1], matches[exact][2], "house")
+        lat, lon, housenumber = first(matches)
+        # No number asked (expect-less queries): trust Photon's own precision
+        accuracy = isnothing(want) && isnothing(expect) && !isnothing(housenumber) ? "house" : "approximate"
         return (lat, lon, accuracy)
     end
 
-    function photon_geocode(query::AbstractString)
-        url = PHOTON_URL * "?" * HTTP.escapeuri(["q" => query, "limit" => "1", "lat" => "42.878", "lon" => "-8.544"])
+    function photon_geocode(query::AbstractString, expect = nothing, number = nothing)
+        url = PHOTON_URL * "?" * HTTP.escapeuri(["q" => query, "limit" => "5", "lat" => "42.878", "lon" => "-8.544"])
         resp = HTTP.get(url, ["User-Agent" => USER_AGENT]; connect_timeout = 15, request_timeout = 30)
-        return parse_photon(String(resp.body))
+        return parse_photon(String(resp.body); expect, number)
     end
 
     """
@@ -267,7 +339,9 @@ module ReatImport
     request per `pause` seconds (Photon's fair-use limit). Returns a
     NamedTuple of counts for the import log.
     """
-    function geocode_missing!(rows::Vector{Accommodation}; geocode = photon_geocode, pause = 1.0)
+    function geocode_missing!(
+            rows::Vector{Accommodation}; geocode = photon_geocode, pause = 1.0, regeocode = false,
+        )
         conn = SearchLight.connection()
         res = LibPQ.execute(conn, "SELECT license_number, source, geocoded_address FROM accommodation_positions")
         existing = Dict(
@@ -285,13 +359,18 @@ module ReatImport
             WHERE accommodation_positions.source <> 'manual'
             """
         )
-        todo = filter(a -> needs_geocoding(a, get(existing, a.license_number, nothing)), rows)
+        # `regeocode`: redo every geocoded position (e.g. after a fix to the
+        # matching rules). Manual positions are still never touched.
+        todo = filter(rows) do a
+            e = get(existing, a.license_number, nothing)
+            regeocode && isnothing(a.latitude) && !isnothing(e) && e[1] != "manual" ? true : needs_geocoding(a, e)
+        end
         counts = Dict("house" => 0, "approximate" => 0, "none" => 0, "failed" => 0)
         for (i, a) in enumerate(todo)
             i > 1 && sleep(pause)
             query = geocode_query(a)
             hit = try
-                isnothing(query) ? nothing : geocode(query)
+                isnothing(query) ? nothing : geocode(query, geocode_expect(a), last(parse_street(a.address)))
             catch ex
                 # A network error is not a miss: store nothing, retry next import.
                 @warn "Geocoding failed" a.license_number query exception = ex
