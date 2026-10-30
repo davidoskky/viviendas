@@ -60,6 +60,19 @@ INSERT INTO categories (slug, label_gl, label_es, scopes, color, icon, sort_orde
   ('community_space_closed',  'Espazo comunitario pechado',        'Espacio comunitario cerrado',        '{building,place}',           '#16a085', 'lock',           100),
   ('other',                   'Outro',                             'Otro',                               '{flat,building,place,zone}', '#7f8c8d', 'ellipsis',       1000);
 
+-- ── Page texts ────────────────────────────────────────────────────────────
+-- About/privacy texts as edited by admins (simple format, see
+-- ConfigModel.render_simple). No row: the built-in text from config/locales.jl.
+
+CREATE TABLE page_texts (
+  page        TEXT NOT NULL CHECK (page IN ('about', 'privacy')),
+  locale      TEXT NOT NULL CHECK (locale IN ('gl', 'es')),
+  body        TEXT NOT NULL,
+  updated_at  TIMESTAMP NOT NULL DEFAULT now(),
+  updated_by  UUID REFERENCES users(id) ON DELETE SET NULL,
+  PRIMARY KEY (page, locale)
+);
+
 -- ── Zones ─────────────────────────────────────────────────────────────────
 -- Neighbourhoods reports are grouped by. `geom` is optional for now; once
 -- outlines exist, point reports can be assigned to a zone automatically.

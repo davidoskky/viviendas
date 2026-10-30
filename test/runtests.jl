@@ -38,5 +38,6 @@ using ReportModel
     include("test_reat.jl")
     include("test_sheet.jl")
     include("test_organization.jl")
+    include("test_config.jl")
     include("test_integration.jl")  # self-skips without DATABASE_URL
 end

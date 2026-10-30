@@ -5,11 +5,13 @@ include(joinpath(@__DIR__, "app", "controllers", "ReportsController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "MapController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "AdminController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "PagesController.jl"))
+include(joinpath(@__DIR__, "app", "controllers", "ConfigController.jl"))
 
 using .ReportsController
 using .MapController
 using .AdminController
 using .PagesController
+using .ConfigController
 
 # ── Public ────────────────────────────────────────────────────────────────────
 
@@ -50,6 +52,21 @@ route("/admin/reports/:id/delete", AdminController.delete_report, method = POST)
 
 route("/admin/profile", AdminController.profile_form)
 route("/admin/profile/password", AdminController.change_password, method = POST)
+
+# Configuration (admin role)
+route("/admin/categories", ConfigController.categories_index)
+route("/admin/categories/new", ConfigController.category_form)
+route("/admin/categories", ConfigController.category_create, method = POST)
+route("/admin/categories/:slug", ConfigController.category_form)
+route("/admin/categories/:slug", ConfigController.category_update, method = POST)
+route("/admin/categories/:slug/delete", ConfigController.category_delete, method = POST)
+route("/admin/zones", ConfigController.zones_index)
+route("/admin/zones", ConfigController.zone_create, method = POST)
+route("/admin/zones/:slug", ConfigController.zone_update, method = POST)
+route("/admin/zones/:slug/delete", ConfigController.zone_delete, method = POST)
+route("/admin/texts/:page", ConfigController.texts_index)
+route("/admin/texts/:page", ConfigController.text_save, method = POST)
+route("/admin/texts/:page/reset", ConfigController.text_reset, method = POST)
 
 route("/admin/users", AdminController.users_index)
 route("/admin/users/new", AdminController.new_user_form)

@@ -1,0 +1,36 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<h1>$(Main.I18n.t("admin.config.categories"))</h1>
+<p class="hint">$(Main.I18n.t("admin.config.categories_hint"))</p>
+<p><a href="/admin/categories/new" class="btn-approve">$(Main.I18n.t("admin.config.new_category"))</a></p>
+
+<table>
+  <thead>
+    <tr>
+      <th></th><th>Galego</th><th>Castellano</th><th>$(Main.I18n.t("admin.config.scopes"))</th>
+      <th>$(Main.I18n.t("admin.config.order"))</th><th>$(Main.I18n.t("admin.config.active"))</th>
+      <th>$(Main.I18n.t("admin.reports.title"))</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% join(map(vars(:category_list)) do c
+      scopes = join((Main.I18n.t("scope." * s) for s in split(c[:scopes])), ", ")
+      """<tr class="$(c[:active] ? "" : "row-inactive")">
+        <td><span class="cat-badge" style="--c:$(Main.ViewHelpers.h(c[:color]))" data-icon="$(Main.ViewHelpers.h(c[:icon]))"></span></td>
+        <td>$(Main.ViewHelpers.h(c[:label_gl]))</td>
+        <td>$(Main.ViewHelpers.h(c[:label_es]))</td>
+        <td>$(Main.ViewHelpers.h(scopes))</td>
+        <td>$(c[:sort_order])</td>
+        <td>$(c[:active] ? "✓" : "—")</td>
+        <td>$(c[:reports])</td>
+        <td><a href="/admin/categories/$(Main.ViewHelpers.h(c[:slug]))">$(Main.I18n.t("admin.config.edit"))</a></td>
+      </tr>"""
+    end, "\n") %>
+  </tbody>
+</table>
+
+<script src="/js/map_icons.js"></script>
+<script>
+  document.querySelectorAll("[data-icon]").forEach(function (el) {
+    el.innerHTML = window.mapIconSvg(el.dataset.icon, "cat-badge-glyph");
+  });
+</script>

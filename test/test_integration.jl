@@ -85,6 +85,47 @@ else
         )
     end
 
+    @testset "configuration: categories, zones, texts" begin
+        using ConfigModel
+        form(; kw...) = Dict{Symbol, Any}(
+            :slug => "eviction", :label_gl => "Desaloxo", :label_es => "Desahucio", :color => "#AA3300",
+            :icon => "house", :scope_flat => "1", :scope_building => "1", :sort_order => "5", :active => "1", kw...,
+        )
+        c, errs = validate_category(form(); new = true)
+        @test isempty(errs) && c.color == "#aa3300" && c.scopes == ["flat", "building"]
+        save_category!(c; new = true)
+        @test any(x -> x.slug == "eviction" && x.icon == "house", ReportModel.load_categories())
+        @test "admin.config.err_slug_taken" in last(validate_category(form(); new = true))
+        @test "admin.config.err_slug" in last(validate_category(form(slug = "Bad Slug"); new = true))
+        @test "admin.config.err_icon" in last(validate_category(form(slug = "x2", icon = "rocket"); new = true))
+        @test "admin.config.err_scopes" in last(validate_category(form(slug = "x3", scope_flat = "", scope_building = ""); new = true))
+
+        # Edit: deactivate; it leaves the form's list but keeps resolving labels
+        c2, _ = validate_category(form(active = ""); new = false)
+        save_category!(c2; new = false)
+        @test !any(x -> x.slug == "eviction", ReportModel.load_categories(active_only = true))
+        # In use: cannot delete; unused: can
+        r = SearchLight.save!(Report(category = "eviction", report_scope = "flat", latitude = 42.88, longitude = -8.54))
+        @test !delete_category!("eviction")
+        SearchLight.delete(r)
+        @test delete_category!("eviction")
+
+        # Zones
+        @test isnothing(add_zone!("Barrio de Proba", 50))
+        @test add_zone!("Barrio de Proba", 50) == "admin.config.err_zone_taken"
+        @test isnothing(update_zone!("barrio-de-proba", "Barrio Proba", 51))
+        @test any(z -> z.slug == "barrio-de-proba" && z.name == "Barrio Proba", ReportModel.load_zones())
+        @test delete_zone!("barrio-de-proba")
+
+        # Texts: custom per language, reset to default
+        @test isnothing(page_text("about", "gl"))
+        save_page_text!("about", "gl", "## Ola\nTexto propio", nothing)
+        @test page_text("about", "gl") == "## Ola\nTexto propio"
+        @test isnothing(page_text("about", "es"))
+        reset_page_text!("about", "gl")
+        @test isnothing(page_text("about", "gl"))
+    end
+
     @testset "admin list filters, counts, privacy actions" begin
         SearchLight.query("DELETE FROM reports")
         mk(; kw...) = SearchLight.save!(Report(; report_scope = "flat", latitude = 42.88, longitude = -8.54, kw...))

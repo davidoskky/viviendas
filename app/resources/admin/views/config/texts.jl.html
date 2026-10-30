@@ -1,0 +1,39 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<!-- Built as one string (one let-expression): Genie cannot take string literals
+     inside attribute values, and places code blocks inside an array literal -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  csrf = Main.CsrfHelper.csrf_token()
+  page = vars(:text_page)
+  tabs = join(map(vars(:text_pages)) do p
+    "<a href=\"/admin/texts/$p\" class=\"$(p == page ? "active" : "")\">$(T("nav." * p))</a>"
+  end, "")
+  editors = join(map(["gl", "es"]) do l
+    t = vars(:texts)[l]
+    custom = !isnothing(t.custom)
+    reset = custom ?
+      """<form method="POST" action="/admin/texts/$page/reset" class="inline-form">
+        <input type="hidden" name="_csrf_token" value="$csrf" />
+        <input type="hidden" name="locale" value="$l" />
+        <button type="submit" class="btn-reject">$(T("admin.config.text_reset"))</button>
+      </form>""" : ""
+    """<section class="edit-section">
+      <h2>$(l == "gl" ? "Galego" : "Castellano") <span class="hint">· $(T(custom ? "admin.config.text_custom" : "admin.config.text_default"))</span></h2>
+      <form method="POST" action="/admin/texts/$page" class="inline-form">
+        <input type="hidden" name="_csrf_token" value="$csrf" />
+        <input type="hidden" name="locale" value="$l" />
+        <textarea name="body" rows="22" class="text-editor">$(h(something(t.custom, t.default)))</textarea>
+        <button type="submit">$(T("admin.detail.save"))</button>
+      </form>
+      $reset
+    </section>"""
+  end, "\n")
+  """
+  <h1>$(T("admin.config.texts"))</h1>
+  <nav class="status-tabs">$tabs</nav>
+  <p class="hint">$(T("admin.config.text_format"))</p>
+  <p><a href="/$page" target="_blank" rel="noopener">$(T("admin.config.text_view"))</a></p>
+  $editors
+  """
+end %>

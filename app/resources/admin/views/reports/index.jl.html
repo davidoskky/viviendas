@@ -7,7 +7,7 @@
     """<a href="$href" class="$cls">$(Main.I18n.t("admin.tab." * s)) <span class="tab-count">$(get(vars(:counts), s, 0))</span></a>"""
   end, "\n") %>
   <a href="/admin/registry">$(Main.I18n.t("admin.tab.registry"))</a>
-  <% vars(:current_role) == "admin" ? "<a href=\"/admin/users\">" * Main.I18n.t("admin.tab.users") * "</a>" : "" %>
+  <% vars(:current_role) == "admin" ? "<a href=\"/admin/categories\">" * Main.I18n.t("admin.config.title") * "</a><a href=\"/admin/users\">" * Main.I18n.t("admin.tab.users") * "</a>" : "" %>
 </nav>
 
 <form method="GET" action="/admin/reports" class="list-filters">

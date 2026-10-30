@@ -1,0 +1,47 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<h1>$(Main.I18n.t("admin.config.zones"))</h1>
+<p class="hint">$(Main.I18n.t("admin.config.zones_hint"))</p>
+
+<% (haskey(vars(), :error) && !isnothing(vars(:error))) ? "<p class=\"error\">" * Main.ViewHelpers.h(vars(:error)) * "</p>" : "" %>
+
+<!-- Built as one string (one let-expression): Genie cannot take string literals
+     inside attribute values, and places code blocks inside an array literal -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  csrf = Main.CsrfHelper.csrf_token()
+  rows = join(map(vars(:zone_list)) do z
+    slug = h(z[:slug])
+    delete = z[:reports] > 0 ? "<span class=\"hint\">$(z[:reports]) $(T("admin.reports.title"))</span>" :
+      """<form method="POST" action="/admin/zones/$slug/delete" class="zone-delete">
+        <input type="hidden" name="_csrf_token" value="$csrf" />
+        <button type="submit" class="btn-reject">$(T("admin.config.delete"))</button>
+      </form>"""
+    """<tr>
+      <td>
+        <form method="POST" action="/admin/zones/$slug" class="zone-edit">
+          <input type="hidden" name="_csrf_token" value="$csrf" />
+          <input type="text" name="name" value="$(h(z[:name]))" required />
+          <input type="number" name="sort_order" value="$(z[:sort_order])" class="zone-order" title="$(T("admin.config.order"))" />
+          <button type="submit">$(T("admin.detail.save"))</button>
+        </form>
+      </td>
+      <td><code>$slug</code></td>
+      <td>$delete</td>
+    </tr>"""
+  end, "\n")
+  """
+  <table class="zones-table">
+    <thead><tr><th>$(T("admin.config.zone_name")) · $(T("admin.config.order"))</th><th>$(T("admin.config.slug"))</th><th></th></tr></thead>
+    <tbody>$rows</tbody>
+  </table>
+
+  <h2>$(T("admin.config.new_zone"))</h2>
+  <form method="POST" action="/admin/zones" class="zone-edit">
+    <input type="hidden" name="_csrf_token" value="$csrf" />
+    <input type="text" name="name" placeholder="$(T("admin.config.zone_name"))" required />
+    <input type="number" name="sort_order" value="0" class="zone-order" title="$(T("admin.config.order"))" />
+    <button type="submit">$(T("admin.config.add"))</button>
+  </form>
+  """
+end %>

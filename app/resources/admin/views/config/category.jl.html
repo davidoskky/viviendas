@@ -1,0 +1,94 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<!-- Built as one string: Genie compiles template HTML into function calls and
+     cannot take string literals inside attribute values. The block is a single
+     let-expression because Genie places each code block inside an array literal. -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  is_new = vars(:is_new)
+  c = something(vars(:category), Dict{Symbol, Any}())
+  v(k, d = "") = h(something(get(c, k, nothing), d))
+  scopes = split(string(get(c, :scopes, "")))
+  color = something(get(c, :color, nothing), "#7f8c8d")
+  icon = something(get(c, :icon, nothing), "ellipsis")
+  active = is_new || something(get(c, :active, nothing), true)
+  action = is_new ? "/admin/categories" : "/admin/categories/" * h(c[:slug])
+  csrf = Main.CsrfHelper.csrf_token()
+
+  title = is_new ? T("admin.config.new_category") : h(c[:label_gl])
+  errors = isempty(vars(:errors)) ? "" :
+    "<ul class=\"errors\" role=\"alert\">" * join("<li>" * h(T(e)) * "</li>" for e in vars(:errors)) * "</ul>"
+
+  slug_field = is_new ?
+    """<label for="slug">$(T("admin.config.slug"))</label>
+    <input type="text" name="slug" id="slug" required pattern="[a-z][a-z0-9_]{1,40}" value="$(v(:slug))" />
+    <p class="hint">$(T("admin.config.slug_hint"))</p>""" : ""
+
+  icons = join(map(vars(:icon_names)) do n
+    """<label class="icon-choice" title="$n"><input type="radio" name="icon" value="$n"$(n == icon ? " checked" : "") /><span class="cat-badge" data-icon="$n"></span></label>"""
+  end)
+
+  scope_boxes = join(map(vars(:scope_names)) do s
+    """<label class="consent-label"><input type="checkbox" name="scope_$s" value="1"$(s in scopes ? " checked" : "") /> $(T("scope." * s))</label>"""
+  end)
+
+  delete_part = (is_new || isempty(c)) ? "" :
+    get(c, :reports, 0) > 0 ?
+      "<p class=\"hint\">" * h(replace(T("admin.config.in_use"), "{n}" => string(c[:reports]))) * "</p>" :
+      """<form method="POST" action="$(action)/delete" class="inline-form">
+        <input type="hidden" name="_csrf_token" value="$csrf" />
+        <button type="submit" class="btn-reject">$(T("admin.config.delete"))</button>
+      </form>"""
+
+  """
+  <h1>$title</h1>
+  $errors
+  <form method="POST" action="$action" class="inline-form category-form">
+    <input type="hidden" name="_csrf_token" value="$csrf" />
+    $slug_field
+    <div class="address-grid" style="grid-template-columns:1fr 1fr">
+      <div>
+        <label for="label_gl">$(T("admin.config.label")) (galego)</label>
+        <input type="text" name="label_gl" id="label_gl" required value="$(v(:label_gl))" />
+      </div>
+      <div>
+        <label for="label_es">$(T("admin.config.label")) (castellano)</label>
+        <input type="text" name="label_es" id="label_es" required value="$(v(:label_es))" />
+      </div>
+    </div>
+
+    <label for="color">$(T("admin.config.color"))</label>
+    <input type="color" name="color" id="color" value="$(h(color))" />
+
+    <label>$(T("admin.config.icon"))</label>
+    <div class="icon-grid" id="icon-grid" style="--c:$(h(color))">$icons</div>
+
+    <label>$(T("admin.config.scopes"))</label>
+    <p class="hint">$(T("admin.config.scopes_hint"))</p>
+    <div class="scope-boxes">$scope_boxes</div>
+
+    <div class="address-grid" style="grid-template-columns:1fr 1fr">
+      <div>
+        <label for="sort_order">$(T("admin.config.order"))</label>
+        <input type="number" name="sort_order" id="sort_order" value="$(v(:sort_order, 0))" />
+      </div>
+      <div>
+        <label class="consent-label" style="margin-top:2rem"><input type="checkbox" name="active" value="1"$(active ? " checked" : "") /> $(T("admin.config.active_hint"))</label>
+      </div>
+    </div>
+    <button type="submit">$(T("admin.detail.save"))</button>
+  </form>
+  $delete_part
+  """
+end %>
+
+<script src="/js/map_icons.js"></script>
+<script>
+  document.querySelectorAll("[data-icon]").forEach(function (el) {
+    el.innerHTML = window.mapIconSvg(el.dataset.icon, "cat-badge-glyph");
+  });
+  // Preview the symbols in the chosen colour
+  document.getElementById("color").addEventListener("input", function () {
+    document.getElementById("icon-grid").style.setProperty("--c", this.value);
+  });
+</script>

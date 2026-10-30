@@ -154,7 +154,16 @@ body.embedded main { padding-top: 0; }
 }
 
 /* Logout button in nav */
+.nav-group { display: contents; }
 .nav-logout-form { display: inline; margin: 0; }
+/* Qualified to beat the generic button[type="submit"] style (green, large) */
+.nav-links button.nav-logout {
+  box-shadow: none;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.nav-links button.nav-logout:hover { box-shadow: none; }
+.nav-links button.nav-logout,
 .nav-logout {
   background: none;
   border: 1px solid rgba(255,255,255,.4);
@@ -252,6 +261,35 @@ footer p { margin: 0.25rem 0; }
 .bulk-actions { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; min-height: 2.2rem; }
 .bulk-actions button { margin: 0; }
 .bulk-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Admin configuration: categories, zones, texts */
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c, #7f8c8d);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.cat-badge-glyph { width: 15px; height: 15px; }
+.row-inactive { opacity: 0.5; }
+.icon-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 1rem; }
+.icon-choice { position: relative; cursor: pointer; padding: 3px; border-radius: 50%; border: 2px solid transparent; }
+.icon-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.icon-choice:has(input:checked) { border-color: var(--text); }
+.icon-choice:has(input:focus-visible) { outline: 2px solid var(--brand); }
+.scope-boxes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; margin-bottom: 1rem; }
+input[type="color"] { width: 4rem; height: 2.4rem; padding: 0.15rem; margin-top: 0.3rem; }
+.zone-edit { display: flex; gap: 0.5rem; align-items: center; margin: 0; }
+.zone-edit input[type="text"] { margin: 0; flex: 1; }
+.zone-edit .zone-order { margin: 0; width: 5rem; }
+.zone-edit button, .zone-delete button { margin: 0; }
+.zone-delete { margin: 0; }
+.text-editor { font-family: ui-monospace, monospace; font-size: 0.88rem; }
 
 /* Admin maps for placing a report or registry entry */
 .position-map { height: 380px; border-radius: var(--radius-sm); margin: 0.5rem 0 0.75rem; }
@@ -380,19 +418,24 @@ button[type="submit"]:hover,
   box-shadow: var(--shadow);
 }
 
-.btn-reject {
+/* Element-qualified too: a bare class loses to button[type="submit"] (green) */
+.btn-reject,
+button.btn-reject {
   background: var(--red);
   color: #fff;
   box-shadow: var(--shadow-sm);
 }
-.btn-reject:hover { background: #9b2020; box-shadow: var(--shadow); }
+.btn-reject:hover,
+button.btn-reject:hover { background: #9b2020; box-shadow: var(--shadow); }
 
-.btn-review {
+.btn-review,
+button.btn-review {
   background: var(--orange);
   color: #fff;
   box-shadow: var(--shadow-sm);
 }
-.btn-review:hover { background: #a56600; box-shadow: var(--shadow); }
+.btn-review:hover,
+button.btn-review:hover { background: #a56600; box-shadow: var(--shadow); }
 
 /* ── Utility ────────────────────────────────────────────────── */
 .hint {
