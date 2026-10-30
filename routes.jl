@@ -4,10 +4,12 @@ using Genie.Renderer.Html
 include(joinpath(@__DIR__, "app", "controllers", "ReportsController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "MapController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "AdminController.jl"))
+include(joinpath(@__DIR__, "app", "controllers", "PagesController.jl"))
 
 using .ReportsController
 using .MapController
 using .AdminController
+using .PagesController
 
 # ── Public ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +20,8 @@ end
 route("/submit", ReportsController.submit_form)
 route("/submit", ReportsController.submit_report, method = POST)
 route("/thanks", ReportsController.thanks)
+route("/about", PagesController.about)
+route("/privacy", PagesController.privacy)
 
 route("/map", MapController.index)
 route("/map/public.geojson", MapController.public_geojson)

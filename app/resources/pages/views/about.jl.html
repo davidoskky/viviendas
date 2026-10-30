@@ -1,0 +1,29 @@
+<article class="prose">
+  <h1>$(Main.I18n.t("about.title"))</h1>
+  <p>$(Main.ViewHelpers.h(Main.Organization.org(Main.I18n.t("about.intro"))))</p>
+
+  <h2>$(Main.I18n.t("about.how.title"))</h2>
+  <ul>
+    <li>$(Main.I18n.t("about.how.1"))</li>
+    <li>$(Main.ViewHelpers.h(Main.Organization.org(Main.I18n.t("about.how.2"))))</li>
+    <li>$(Main.I18n.t("about.how.3"))</li>
+  </ul>
+
+  <h2>$(Main.I18n.t("about.reat.title"))</h2>
+  <p>$(Main.I18n.t("about.reat.1"))</p>
+  <p>$(Main.I18n.t("about.reat.2"))</p>
+
+  <h2>$(Main.I18n.t("about.join.title"))</h2>
+  <p>
+    <a href="/submit">$(Main.I18n.t("about.join.submit"))</a>
+    <% isempty(Main.Organization.EMAIL) ? "" : " · " * Main.ViewHelpers.h(Main.I18n.t("about.join.contact")) * " <a href=\"mailto:$(Main.ViewHelpers.h(Main.Organization.EMAIL))\">$(Main.ViewHelpers.h(Main.Organization.EMAIL))</a>" %>
+  </p>
+
+  <h2>$(Main.I18n.t("about.sources.title"))</h2>
+  <ul>
+    <li>$(Main.I18n.t("about.sources.reat"))</li>
+    <li>$(Main.I18n.t("about.sources.basemap"))</li>
+    <li>$(Main.I18n.t("about.sources.geocoding"))</li>
+    <li>$(Main.I18n.t("about.sources.icons"))</li>
+  </ul>
+</article>

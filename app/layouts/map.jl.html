@@ -1,16 +1,14 @@
 <!doctype html>
-<html lang="gl">
+<html lang="$(Main.I18n.current_locale())">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Vivendas Santiago</title>
+        <title>$(Main.I18n.t("map.title")) · $(Main.ViewHelpers.h(Main.Organization.NAME))</title>
         <link rel="stylesheet" href="/css/app.css" />
     </head>
-    <body>
-        $(partial("app/layouts/_nav.jl.html"))
+    <body class='$(Main.Organization.embedded() ? "embedded" : "")'>
+        <% Main.Organization.embedded() ? "" : partial("app/layouts/_nav.jl.html") %>
         <main class="page-map"><% @yield %></main>
-        <footer>
-            <p>$(Main.I18n.t("footer.text"))</p>
-        </footer>
+        <% Main.Organization.embedded() ? "" : partial("app/layouts/_footer.jl.html") %>
     </body>
 </html>

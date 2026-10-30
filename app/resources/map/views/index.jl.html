@@ -3,7 +3,10 @@
     <h1 class="map-title">$(Main.I18n.t("map.title"))</h1>
     <p class="map-intro">$(Main.I18n.t("map.intro"))</p>
   </div>
-  <a href="/submit" class="map-cta-btn">$(Main.I18n.t("map.submit"))</a>
+  <!-- Embedded in another site: open the form in a new tab. Inside a cross-site
+       iframe the browser withholds the session cookie, so the form's CSRF check
+       would fail. -->
+  <% "<a href=\"/submit\" class=\"map-cta-btn\"" * (Main.Organization.embedded() ? " target=\"_blank\" rel=\"noopener\"" : "") * ">" * Main.I18n.t("map.submit") * "</a>" %>
 </div>
 
 <div class="map-filters">

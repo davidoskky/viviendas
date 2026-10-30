@@ -57,12 +57,17 @@ using .RequestHelpers
 
 include(joinpath(@__DIR__, "config", "initializers", "session.jl"))
 
+include(joinpath(@__DIR__, "config", "initializers", "organization.jl"))
+using .Organization
+
 # ── Security headers ──────────────────────────────────────────────────────────
 
 push!(
     Genie.Router.pre_response_hooks,
     (req, res, params) -> begin
-        push!(res.headers, "X-Frame-Options" => "DENY")
+        # X-Frame-Options cannot list several sites; when embedding is allowed,
+        # the CSP frame-ancestors below is the (modern) control on its own.
+        isempty(Organization.EMBED_ORIGINS) && push!(res.headers, "X-Frame-Options" => "DENY")
         push!(res.headers, "X-Content-Type-Options" => "nosniff")
         push!(res.headers, "Referrer-Policy" => "strict-origin-when-cross-origin")
         push!(
@@ -76,7 +81,7 @@ push!(
                 "connect-src 'self' https://nominatim.openstreetmap.org https://tiles.openfreemap.org; " *
                 # MapLibre runs its tile parser in a worker created from a blob URL
                 "worker-src 'self' blob:; child-src blob:; " *
-                "frame-ancestors 'none'",
+                "frame-ancestors " * Organization.frame_ancestors(),
         )
         req, res, params
     end,

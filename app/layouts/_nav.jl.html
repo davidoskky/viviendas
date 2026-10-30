@@ -1,10 +1,18 @@
 <header>
     <nav>
-        <a href="/" class="brand">$(Main.I18n.t("nav.brand"))</a>
+        <a href="/" class="brand">
+            <% isempty(Main.Organization.LOGO) ? "" : "<img src=\"$(Main.ViewHelpers.h(Main.Organization.LOGO))\" alt=\"\" class=\"brand-logo\" />" %>
+            <span class="brand-text">
+                <span class="brand-org">$(Main.ViewHelpers.h(Main.Organization.NAME))</span>
+                <span class="brand-sub">$(Main.I18n.t("nav.brand_sub"))</span>
+            </span>
+        </a>
         <button class="nav-toggle" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')==='true'?'false':'true');document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
         <div class="nav-links">
             <a href="/submit">$(Main.I18n.t("nav.submit"))</a>
             <a href="/map">$(Main.I18n.t("nav.map"))</a>
+            <a href="/about">$(Main.I18n.t("nav.about"))</a>
+            <% isempty(Main.Organization.URL) ? "" : "<a href=\"$(Main.ViewHelpers.h(Main.Organization.URL))\" class=\"nav-org\">$(Main.ViewHelpers.h(Main.I18n.t("nav.org_site"))) ↗</a>" %>
             <% if Main.GenieAuthentication.is_authenticated() %>
             <a href="/admin/reports" class="nav-admin">$(Main.I18n.t("nav.admin"))</a>
             <a href="/admin/profile">$(Main.I18n.t("nav.profile"))</a>

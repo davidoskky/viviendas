@@ -91,6 +91,9 @@ header nav {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font-weight: 700;
   font-size: 1.05rem;
   color: #fff !important;
@@ -98,6 +101,13 @@ header nav {
   margin-right: auto;
   letter-spacing: -0.01em;
 }
+.brand-logo { height: 2.1rem; width: auto; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-sub { font-size: 0.78rem; font-weight: 400; opacity: 0.85; }
+.nav-org { opacity: 0.9; }
+
+/* ?embed=1: shown inside the Sindicato's website, no header or footer */
+body.embedded main { padding-top: 0; }
 
 .nav-links {
   display: flex;
@@ -220,6 +230,21 @@ footer {
   font-size: 0.82rem;
   border-top: 1px solid var(--border);
   margin-top: auto;
+}
+footer p { margin: 0.25rem 0; }
+.footer-org { font-weight: 600; color: var(--text); }
+.footer-data { font-size: 0.75rem; }
+
+/* About / privacy: readable long-form text */
+.prose { max-width: 46rem; line-height: 1.6; }
+.prose h2 { margin-top: 1.8rem; font-size: 1.15rem; }
+.prose ul { padding-left: 1.2rem; }
+.prose li { margin: 0.3rem 0; }
+.prose .draft-note {
+  border-left: 4px solid #e67e22;
+  background: #fff6ec;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.85rem;
 }
 
 /* ── Forms ──────────────────────────────────────────────────── */

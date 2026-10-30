@@ -13,6 +13,8 @@ include(joinpath(ROOT, "config", "initializers", "i18n.jl"))
 include(joinpath(ROOT, "config", "initializers", "rate_limit.jl"))
 include(joinpath(ROOT, "config", "initializers", "logging.jl"))
 include(joinpath(ROOT, "config", "initializers", "database.jl"))
+include(joinpath(ROOT, "config", "initializers", "request_helpers.jl"))
+include(joinpath(ROOT, "config", "initializers", "organization.jl"))
 
 using .ViewHelpers
 using .I18n
@@ -35,5 +37,6 @@ using ReportModel
     include("test_validation.jl")
     include("test_reat.jl")
     include("test_sheet.jl")
+    include("test_organization.jl")
     include("test_integration.jl")  # self-skips without DATABASE_URL
 end
