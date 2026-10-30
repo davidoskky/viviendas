@@ -24,3 +24,6 @@ public/bkp/
 .github/
 .claude/
 .julia/
+
+# Server units, installed separately (just install-reat-timer)
+deploy/

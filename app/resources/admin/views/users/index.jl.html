@@ -1,6 +1,7 @@
 <h1>$(Main.I18n.t("admin.users.title"))</h1>
 
 <% (haskey(vars(), :error) && !isnothing(vars(:error))) ? "<p class=\"error\">" * Main.ViewHelpers.h(vars(:error)) * "</p>" : "" %>
+<% (haskey(vars(), :success) && !isnothing(vars(:success))) ? "<p class=\"success-msg\">" * Main.ViewHelpers.h(vars(:success)) * "</p>" : "" %>
 
 <div style="display:flex; justify-content:flex-end; margin-bottom:1rem">
   <a href="/admin/users/new" class="btn-approve" style="text-decoration:none; margin-top:0; padding:0.5rem 1.1rem; font-size:0.9rem">
@@ -15,6 +16,7 @@
       <th>$(Main.I18n.t("admin.col.email"))</th>
       <th>$(Main.I18n.t("admin.col.role"))</th>
       <th>$(Main.I18n.t("admin.col.date"))</th>
+      <th>$(Main.I18n.t("admin.user.password_col"))</th>
       <th></th>
     </tr>
   </thead>
@@ -26,6 +28,14 @@
         <td>$(Main.ViewHelpers.h(u.email))</td>
         <td><span class="badge badge-$(u.role == "admin" ? "approved" : "needs_review")">$(role_label)</span></td>
         <td>$(Main.Dates.format(u.created_at, "dd/mm/yyyy"))</td>
+        <td>
+          <form method="POST" action="/admin/users/$(u.id)/password" class="user-password">
+            <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+            <input type="password" name="new_password" minlength="8" required autocomplete="new-password"
+                   placeholder="$(Main.I18n.t("admin.user.new_password"))" />
+            <button type="submit" class="btn-review">$(Main.I18n.t("admin.user.btn.set_password"))</button>
+          </form>
+        </td>
         <td>
           <form method="POST" action="/admin/users/$(u.id)/delete" style="display:inline"
                 onsubmit="return confirm('$(Main.I18n.t("admin.user.btn.delete"))?')">

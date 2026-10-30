@@ -6,12 +6,14 @@ include(joinpath(@__DIR__, "app", "controllers", "MapController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "AdminController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "PagesController.jl"))
 include(joinpath(@__DIR__, "app", "controllers", "ConfigController.jl"))
+include(joinpath(@__DIR__, "app", "controllers", "ImportController.jl"))
 
 using .ReportsController
 using .MapController
 using .AdminController
 using .PagesController
 using .ConfigController
+using .ImportController
 
 # ── Public ────────────────────────────────────────────────────────────────────
 
@@ -42,6 +44,7 @@ route("/admin/logout", AdminController.logout, method = POST)
 
 route("/admin/reports", AdminController.reports)
 route("/admin/reports/bulk", AdminController.bulk_status, method = POST)
+route("/admin/export.csv", AdminController.export_reports_csv)  # outside /admin/reports/:id
 route("/admin/reports/:id", AdminController.report_detail)
 route("/admin/reports/:id/approve", AdminController.approve, method = POST)
 route("/admin/reports/:id/reject", AdminController.reject, method = POST)
@@ -67,11 +70,16 @@ route("/admin/zones/:slug/delete", ConfigController.zone_delete, method = POST)
 route("/admin/texts/:page", ConfigController.texts_index)
 route("/admin/texts/:page", ConfigController.text_save, method = POST)
 route("/admin/texts/:page/reset", ConfigController.text_reset, method = POST)
+route("/admin/import", ImportController.import_form)
+route("/admin/import", ImportController.import_preview, method = POST)
+route("/admin/import/:token", ImportController.import_status)
+route("/admin/import/:token/run", ImportController.import_run, method = POST)
 
 route("/admin/users", AdminController.users_index)
 route("/admin/users/new", AdminController.new_user_form)
 route("/admin/users", AdminController.create_user, method = POST)
 route("/admin/users/:id/delete", AdminController.delete_user, method = POST)
+route("/admin/users/:id/password", AdminController.set_user_password, method = POST)
 
 route("/admin/registry", AdminController.registry_index)
 route("/admin/registry/:license", AdminController.registry_detail)

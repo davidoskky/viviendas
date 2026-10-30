@@ -16,10 +16,11 @@ module SheetImport
 
     using Dates
     using Unicode
+    using SearchLight
     using ReportModel
     using ReatImport: split_fields, photon_geocode
 
-    export SheetRow, Plan, parse_sheet, plan_row
+    export SheetRow, Plan, parse_sheet, plan_row, plan_sheet, run_import
 
     struct SheetRow
         line::Int
@@ -56,6 +57,7 @@ module SheetImport
     """
     function parse_sheet(text::AbstractString)
         rows = SheetRow[]
+        text = chopprefix(text, "﻿")  # Excel's UTF-8 byte-order mark
         for (i, line) in enumerate(split(text, r"\r?\n"))
             isempty(strip(line)) && continue
             f = split_fields(line; delim = ',')
@@ -195,6 +197,54 @@ module SheetImport
             internal_notes = join([header; notes], "\n"),
             source_type = "field_observation",
         )
+    end
+
+    "Plans for every row of a sheet, with the current categories and zones (no geocoding)."
+    plan_sheet(text) = let categories = load_categories(), zones = load_zones()
+        [plan_row(r, categories, zones) for r in parse_sheet(text)]
+    end
+
+    """
+        run_import(text; approve, source, dry_run, pause, geocode, on_row) -> NamedTuple
+
+    Import a sheet: plan each row, geocode it (one request per `pause`
+    seconds), save the report unless `dry_run`. `on_row(i, n, result)` is
+    called after each row, for progress. Returns the per-row results and
+    counts. Used by scripts/import_sheet.jl and Admin › Import.
+    """
+    function run_import(
+            text::AbstractString; approve = false, source = "", dry_run = false, pause = 1.0,
+            geocode = photon_geocode, on_row = (i, n, result) -> nothing,
+        )
+        plans = plan_sheet(text)
+        results = []
+        created = skipped = to_review = 0
+        for (i, p) in enumerate(plans)
+            hit = nothing
+            if !isnothing(p.query)
+                i > 1 && sleep(pause)  # Photon fair use
+                hit = try
+                    geocode(p.query, p.row.street, p.row.number)
+                catch ex
+                    @warn "Geocoding failed" p.query exception = ex
+                    nothing
+                end
+            end
+            report = to_report(p, hit; source_file = source, approve)
+            if isnothing(report)
+                skipped += 1
+            else
+                report.status == "pending" && approve && (to_review += 1)
+                dry_run || (SearchLight.save!(report); created += 1)
+            end
+            result = (
+                line = p.row.line, plan = p, report,
+                accuracy = isnothing(hit) ? nothing : hit[3],
+            )
+            push!(results, result)
+            on_row(i, length(plans), result)
+        end
+        return (; results, created, skipped, to_review)
     end
 
 end

@@ -37,7 +37,9 @@ module AdminController
         registry_reset_position,
         bulk_status,
         erase_contact,
-        delete_report
+        delete_report,
+        set_user_password,
+        export_reports_csv
 
     # ── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -152,6 +154,34 @@ module AdminController
         isempty(zone) || push!(parts, "zone=" * HTTP.escapeuri(zone))
         isempty(q) || push!(parts, "q=" * HTTP.escapeuri(q))
         return join(parts, "&")
+    end
+
+    # ── CSV export ────────────────────────────────────────────────────────────────
+
+    # GET /admin/export.csv with the list's filters; status "all" (or empty)
+    # exports every status.
+    function export_reports_csv()
+        r = require_staff()
+        isnothing(r) || return r
+        categories, zones = load_categories(), load_zones()
+        status = getpayload(:status, "all")
+        status in ReportModel.VALID_STATUSES || (status = "")
+        category = getpayload(:category, "")
+        any(c -> c.slug == category, categories) || (category = "")
+        zone = getpayload(:zone, "")
+        any(z -> z.slug == zone, zones) || (zone = "")
+        csv = reports_csv(all_reports(; status, category, zone, q = strip(getpayload(:q, ""))))
+        filename = "sinalacions-$(isempty(status) ? "todas" : status)-$(Dates.format(now(), "yyyy-mm-dd")).csv"
+        return HTTP.Response(
+            200,
+            [
+                "Content-Type" => "text/csv; charset=utf-8",
+                "Content-Disposition" => "attachment; filename=\"$filename\"",
+                "Cache-Control" => "no-store",
+            ],
+            # BOM so spreadsheet programs read the accents as UTF-8
+            "﻿" * csv,
+        )
     end
 
     # ── Bulk status change ────────────────────────────────────────────────────────
@@ -573,6 +603,30 @@ module AdminController
             return html(:admin, "users/new"; errors = [Main.I18n.t("admin.user.err_create")])
         end
         return redirect("/admin/users")
+    end
+
+    # An admin sets a temporary password for a member who lost theirs; the
+    # member can then change it on their profile page.
+    function set_user_password()
+        r = require_admin()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        target = UserModel.find_by_id(Router.params(:id))
+        isnothing(target) && return html("Not found"; status = 404)
+        new_pw = postpayload(:new_password, "")
+        users_page(; kw...) = html(:admin, "users/index"; users = UserModel.list_all(), kw...)
+        length(new_pw) < 8 && return users_page(error = Main.I18n.t("admin.user.err_password_too_short"))
+        target.password_hash = UserModel.hash_password(new_pw)
+        try
+            SearchLight.save!(target)
+        catch ex
+            @error "Failed to set user password" user_id = target.id exception = (ex, catch_backtrace())
+            return users_page(error = Main.I18n.t("admin.profile.err_save"))
+        end
+        @info "Password reset by admin" user_id = target.id by = GenieAuthentication.get_authentication()
+        return users_page(success = replace(Main.I18n.t("admin.user.password_set"), "{name}" => target.name))
     end
 
     function delete_user()

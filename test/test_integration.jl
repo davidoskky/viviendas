@@ -126,6 +126,29 @@ else
         @test isnothing(page_text("about", "gl"))
     end
 
+    @testset "sheet import (shared by the script and Admin › Import)" begin
+        using SheetImport: run_import
+        SearchLight.query("DELETE FROM reports")
+        sheet = """
+        Ensanche,Horreo,60,,,,15701,Piso Concreto,Outro,Inmobiliaria Amor
+        Ensanche,Rúa Inexistente,1,,,,15701,Piso Concreto,Outro,Inmobiliaria Perdida
+        Zona Vella,,,,,,,Lugar Público,Outro,Falta de servizos.
+        """
+        stub(q, street, number) = occursin("Inexistente", q) ? nothing : (42.875, -8.5445, "house")
+        seen = Int[]
+        res = run_import(
+            sheet; approve = true, source = "proba.csv", pause = 0, geocode = stub,
+            on_row = (i, n, _) -> push!(seen, i)
+        )
+        @test seen == [1, 2, 3] && res.created == 3 && res.skipped == 0 && res.to_review == 1
+        @test status_counts()["approved"] == 2 && status_counts()["pending"] == 1  # not found → pending
+        lost = only(first(search_reports("pending"; q = "REVISAR")))
+        @test lost.report_scope == "zone" && contains(lost.internal_notes, "proba.csv")
+        dry = run_import(sheet; dry_run = true, pause = 0, geocode = stub)
+        @test dry.created == 0 && status_counts()["approved"] == 2                 # dry run writes nothing
+        SearchLight.query("DELETE FROM reports")
+    end
+
     @testset "admin list filters, counts, privacy actions" begin
         SearchLight.query("DELETE FROM reports")
         mk(; kw...) = SearchLight.save!(Report(; report_scope = "flat", latitude = 42.88, longitude = -8.54, kw...))

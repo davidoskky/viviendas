@@ -16,6 +16,8 @@ module ReportModel
         category_label,
         format_address,
         search_reports,
+        all_reports,
+        reports_csv,
         status_counts,
         erase_contact!,
         delete_report!
@@ -345,6 +347,57 @@ module ReportModel
         )
         has_next = length(rows) > page_size
         return (has_next ? rows[1:page_size] : rows, has_next)
+    end
+
+    """
+        all_reports(; status = "", filters...) -> Vector{Report}
+
+    Every report matching the list filters (any status when `status` is
+    empty), newest first. For exports.
+    """
+    function all_reports(; status = "", filters...)
+        clauses, values = report_filters(; filters...)
+        if !isempty(status)
+            pushfirst!(clauses, "status = ?")
+            pushfirst!(values, status)
+        end
+        q = isempty(clauses) ?
+            SQLQuery(order = [SQLOrder("created_at", "DESC")]) :
+            SQLQuery(where = [SQLWhereExpression(join(clauses, " AND "), values)], order = [SQLOrder("created_at", "DESC")])
+        return SearchLight.find(Report, q)
+    end
+
+    # Columns of the CSV export. No submitter email or IP hash: exports get
+    # shared, and the privacy notice says contact data is never published.
+    const EXPORT_COLUMNS = [
+        "id", "status", "scope", "category", "zone", "street", "street_number", "floor", "door",
+        "postal_code", "latitude", "longitude", "observed_year", "units_affected", "months_vacant",
+        "license_number", "public_description", "internal_notes", "source_type", "evidence_url",
+        "created_at", "reviewed_at",
+    ]
+
+    # Quote for CSV; neutralise leading =+-@ so a spreadsheet does not run the
+    # cell as a formula (CSV injection).
+    function csv_cell(x)::String
+        s = isnothing(x) ? "" : string(x)
+        occursin(r"^[=+\-@\t\r]", s) && (s = "'" * s)
+        return occursin(r"[\",\n\r]", s) ? "\"" * replace(s, "\"" => "\"\"") * "\"" : s
+    end
+
+    "CSV text (UTF-8, with header) of `reports`."
+    function reports_csv(reports::Vector{Report})::String
+        io = IOBuffer()
+        println(io, join(EXPORT_COLUMNS, ","))
+        for r in reports
+            row = [
+                r.id, r.status, r.report_scope, r.category, r.zone, r.street, r.street_number, r.floor,
+                r.door, r.postal_code, r.latitude, r.longitude, r.observed_year, r.units_affected,
+                r.months_vacant, r.license_number, r.public_description, r.internal_notes,
+                r.source_type, r.evidence_url, r.created_at, r.reviewed_at,
+            ]
+            println(io, join(csv_cell.(row), ","))
+        end
+        return String(take!(io))
     end
 
     "Number of reports per status with the same filters (for the list tabs)."

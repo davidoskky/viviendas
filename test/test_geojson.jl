@@ -100,3 +100,24 @@ end
     @test ReportModel.allows_scope(c, "flat")
     @test !ReportModel.allows_scope(c, "zone")
 end
+
+@testset "CSV export" begin
+    using ReportModel: csv_cell, reports_csv, EXPORT_COLUMNS
+    @test csv_cell(nothing) == ""
+    @test csv_cell("plain") == "plain"
+    @test csv_cell("a, \"b\"") == "\"a, \"\"b\"\"\""          # quoted, quotes doubled
+    @test csv_cell("liña 1\nliña 2") == "\"liña 1\nliña 2\""
+    @test csv_cell("=HYPERLINK(\"x\")") == "\"'=HYPERLINK(\"\"x\"\")\""  # formula neutralised
+    @test csv_cell("+34 600") == "'+34 600"
+    @test csv_cell(-8.54) == "'-8.54"                       # numbers too: harmless, consistent
+
+    # Never exports the submitter's contact data
+    @test !("submitter_email" in EXPORT_COLUMNS) && !("submitter_ip_hash" in EXPORT_COLUMNS)
+    r = Report(
+        category = "empty_flat", latitude = 42.88, longitude = -8.54, street = "Rúa Nova",
+        submitter_email = "persoa@example.org"
+    )
+    csv = reports_csv([r])
+    @test startswith(csv, join(EXPORT_COLUMNS, ",") * "\n")
+    @test occursin("Rúa Nova", csv) && !occursin("persoa@example.org", csv)
+end

@@ -16,6 +16,7 @@
     """
     rows = parse_sheet(csv)
     @test length(rows) == 5                       # header and zone-only stub skipped
+    @test parse_sheet("﻿" * csv)[1].zone == "Basquiños"   # Excel's byte-order mark
     @test rows[1].observation == "A xestora inmobiliaria defínese como \"picheleira\", di."
     @test rows[3].floor == "1º" && rows[3].door == "B"
 

@@ -1,0 +1,30 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<!-- One let-expression building the page: Genie cannot take string literals in
+     attribute values and places code blocks inside an array literal -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  err = (haskey(vars(), :error) && !isnothing(vars(:error))) ? "<p class=\"error\">" * h(vars(:error)) * "</p>" : ""
+  busy = vars(:busy) ? "<p class=\"warning\">" * T("admin.import.busy") * "</p>" : ""
+  """
+  <h1>$(T("admin.import.title"))</h1>
+  <div class="prose">
+    <p>$(T("admin.import.intro"))</p>
+    <ul>
+      <li>$(T("admin.import.columns"))</li>
+      <li>$(T("admin.import.csv"))</li>
+      <li>$(T("admin.import.mapping"))</li>
+    </ul>
+  </div>
+  $err
+  $busy
+  <form method="POST" action="/admin/import" enctype="multipart/form-data" class="inline-form">
+    <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+    <label for="sheet">$(T("admin.import.file"))</label>
+    <input type="file" name="sheet" id="sheet" accept=".csv,text/csv" required />
+    <label class="consent-label"><input type="checkbox" name="approve" value="1" /> $(T("admin.import.approve"))</label>
+    <p class="hint">$(T("admin.import.approve_hint"))</p>
+    <button type="submit">$(T("admin.import.preview"))</button>
+  </form>
+  """
+end %>

@@ -1,0 +1,12 @@
+# Monthly refresh of the REAT tourist-accommodation registry (Turismo de
+# Galicia) inside the running app container. Installed for the `viviendas`
+# user by `just install-reat-timer`; logs: journalctl --user -u viviendas-reat
+[Unit]
+Description=Viviendas: import the REAT registry (Turismo de Galicia)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec viviendas_app_1 julia --project scripts/import_reat.jl
+# Geocoding new addresses runs at 1 request/second; allow for a large month
+TimeoutStartSec=2h

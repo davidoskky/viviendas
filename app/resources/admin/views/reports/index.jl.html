@@ -33,6 +33,14 @@
   <a href="/admin/reports?status=$(Main.ViewHelpers.h(vars(:list_status)))" class="list-filters-reset">$(Main.I18n.t("admin.filter.reset"))</a>
 </form>
 
+<p class="export-links hint">
+  <% let qs = Main.ViewHelpers.h(Main.AdminController.list_query(status = vars(:list_status), category = vars(:list_category), zone = vars(:list_zone), q = vars(:list_q)))
+    "<a href=\"/admin/export.csv?$qs\">" * Main.I18n.t("admin.export.this") * "</a> · " *
+    "<a href=\"/admin/export.csv?status=all\">" * Main.I18n.t("admin.export.all") * "</a> · " *
+    Main.ViewHelpers.h(Main.I18n.t("admin.export.note"))
+  end %>
+</p>
+
 <form method="POST" action="/admin/reports/bulk" id="bulk-form">
   <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
   <input type="hidden" name="status" value="$(Main.ViewHelpers.h(vars(:list_status)))" />

@@ -1,0 +1,40 @@
+$(partial("app/resources/admin/views/config/_nav.jl.html"))
+<!-- One let-expression building the page (see import/form.jl.html) -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  plans = vars(:plans)
+  cats = Main.ReportModel.load_categories()
+  zones = Main.ReportModel.load_zones()
+  points = count(p -> p.scope != "zone", plans)
+  rows = join(map(plans) do p
+    addr = join(filter(!isnothing, [p.row.street, p.row.number]), " ")
+    notes = isempty(p.notes) ? "" : "<ul class=\"hint\">" * join("<li>" * h(n) * "</li>" for n in p.notes) * "</ul>"
+    """<tr>
+      <td>$(p.row.line)</td>
+      <td>$(h(T("scope." * p.scope)))</td>
+      <td>$(h(Main.ReportModel.category_label(cats, p.category, Main.I18n.current_locale())))</td>
+      <td>$(isnothing(p.zone) ? "—" : h(Main.ReportModel.zone_name(zones, p.zone)))</td>
+      <td>$(isempty(addr) ? "—" : h(addr))</td>
+      <td>$(h(something(p.row.observation, "")))$notes</td>
+    </tr>"""
+  end, "\n")
+  busy = vars(:busy) ? "<p class=\"warning\">" * T("admin.import.busy") * "</p>" : ""
+  summary = replace(T("admin.import.summary"), "{n}" => string(length(plans)), "{points}" => string(points),
+    "{zones}" => string(length(plans) - points), "{minutes}" => string(cld(points, 60)))
+  status = vars(:approve) ? T("admin.import.will_approve") : T("admin.import.will_pend")
+  """
+  <h1>$(T("admin.import.preview_title")): $(h(vars(:source)))</h1>
+  <p>$(h(summary)) $(h(status))</p>
+  $busy
+  <form method="POST" action="/admin/import/$(vars(:token))/run" class="inline-form">
+    <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+    <button type="submit">$(T("admin.import.run"))</button>
+    <a href="/admin/import" style="margin-left:1rem">$(T("admin.import.cancel"))</a>
+  </form>
+  <table>
+    <thead><tr><th>#</th><th>$(T("admin.col.scope"))</th><th>$(T("admin.col.category"))</th><th>$(T("admin.col.zone"))</th><th>$(T("admin.col.address"))</th><th>$(T("admin.detail.public_desc"))</th></tr></thead>
+    <tbody>$rows</tbody>
+  </table>
+  """
+end %>

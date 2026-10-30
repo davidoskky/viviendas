@@ -291,6 +291,11 @@ input[type="color"] { width: 4rem; height: 2.4rem; padding: 0.15rem; margin-top:
 .zone-delete { margin: 0; }
 .text-editor { font-family: ui-monospace, monospace; font-size: 0.88rem; }
 
+.export-links { margin: 0 0 0.5rem; }
+.user-password { display: flex; gap: 0.35rem; margin: 0; }
+.user-password input { margin: 0; max-width: 11rem; padding: 0.3rem 0.5rem; font-size: 0.85rem; }
+.user-password button { margin: 0; padding: 0.3rem 0.7rem; font-size: 0.82rem; }
+
 /* Admin maps for placing a report or registry entry */
 .position-map { height: 380px; border-radius: var(--radius-sm); margin: 0.5rem 0 0.75rem; }
 .danger-zone { border-top: 2px solid #f3d6d6; }

@@ -152,6 +152,16 @@ backup:
 import-reat *flags:
     ssh {{host}} 'cd {{dir}} && {{compose}} exec -T app julia --project scripts/import_reat.jl {{flags}}'
 
+# Install or update the monthly REAT import timer (systemd user units)
+install-reat-timer:
+    ssh {{host}} 'mkdir -p ~/.config/systemd/user'
+    scp deploy/systemd/viviendas-reat.service deploy/systemd/viviendas-reat.timer {{host}}:.config/systemd/user/
+    ssh {{host}} 'systemctl --user daemon-reload && systemctl --user enable --now viviendas-reat.timer && systemctl --user list-timers viviendas-reat.timer --no-pager'
+
+# When the REAT import last ran and runs next, with its last log lines
+reat-status:
+    ssh {{host}} 'systemctl --user list-timers viviendas-reat.timer --no-pager; journalctl --user -u viviendas-reat -n 15 --no-pager'
+
 # Import a mapping sheet (CSV) as reports. Flags: --dry-run, --approve (already validated)
 import-sheet file *flags:
     ssh {{host}} 'podman exec -i viviendas_app_1 julia --project scripts/import_sheet.jl {{flags}} --name={{file_name(file)}} -' < {{file}}

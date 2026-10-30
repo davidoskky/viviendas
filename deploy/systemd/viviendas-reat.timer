@@ -1,0 +1,13 @@
+# The REAT file is updated monthly (reference date the 1st, published in the
+# first days of the month): import on the 12th. Persistent: a run missed while
+# the server was down happens at the next boot.
+[Unit]
+Description=Viviendas: monthly REAT import
+
+[Timer]
+OnCalendar=*-*-12 04:30
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
