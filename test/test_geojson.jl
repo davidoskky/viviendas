@@ -8,6 +8,7 @@ using JSON3
             "Piso turístico sin licencia",
             ["flat", "building"],
             "#e74c3c",
+            "luggage",
         ),
         Category("empty_building", "Edificio baleiro", "Edificio vacío", ["building"], "#8e44ad"),
         Category("rent_abuse", "Abuso no aluguer", "Abuso en el alquiler", ["zone"], "#e67e22"),
@@ -58,6 +59,7 @@ using JSON3
     @test f1["properties"]["category"] == "tourist_flat_unlicensed"
     @test f1["properties"]["label"] == "Piso turístico sen licenza"  # gl default
     @test f1["properties"]["color"] == "#e74c3c"
+    @test f1["properties"]["icon"] == "luggage"
     @test f1["properties"]["description"] == "desc"
     @test f1["properties"]["scope"] == "flat"
     @test f1["properties"]["address"] == "Rúa do Franco 42"
@@ -85,6 +87,7 @@ using JSON3
     fx = ReportModel.public_geojson([Report(category = "gone", latitude = 1.0, longitude = 1.0)])
     @test fx["features"][1]["properties"]["label"] == "gone"
     @test fx["features"][1]["properties"]["color"] == "#7f8c8d"
+    @test fx["features"][1]["properties"]["icon"] == "ellipsis"
 end
 
 @testset "category labels and scopes" begin

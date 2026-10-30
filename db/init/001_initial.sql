@@ -41,22 +41,24 @@ CREATE TABLE categories (
   label_es    TEXT NOT NULL,
   scopes      report_scope[] NOT NULL,
   color       TEXT NOT NULL DEFAULT '#7f8c8d',
+  -- Map symbol: a name from public/js/map_icons.js (unknown names show "ellipsis")
+  icon        TEXT NOT NULL DEFAULT 'ellipsis',
   sort_order  INTEGER NOT NULL DEFAULT 0,
   active      BOOLEAN NOT NULL DEFAULT true
 );
 
-INSERT INTO categories (slug, label_gl, label_es, scopes, color, sort_order) VALUES
-  ('tourist_flat_unlicensed', 'Piso turístico sen licenza',        'Piso turístico sin licencia',        '{flat,building}',            '#e74c3c', 10),
-  ('empty_flat',              'Piso baleiro',                      'Piso vacío',                         '{flat}',                     '#3498db', 20),
-  ('empty_building',          'Edificio baleiro',                  'Edificio vacío',                     '{building}',                 '#8e44ad', 30),
-  ('substandard_housing',     'Infravivenda',                      'Infravivienda',                      '{flat,building,zone}',       '#c0392b', 40),
-  ('lost_social_housing',     'Vivenda protexida desprotexida',    'Vivienda protegida desprotegida',    '{flat,building}',            '#d35400', 50),
-  ('rent_abuse',              'Abuso no aluguer',                  'Abuso en el alquiler',               '{flat,building,zone}',       '#e67e22', 60),
-  ('real_estate_agency',      'Inmobiliaria',                      'Inmobiliaria',                       '{place}',                    '#f1c40f', 70),
-  ('touristification',        'Turistificación',                   'Turistificación',                    '{building,place,zone}',      '#e84393', 80),
-  ('community_space',         'Espazo comunitario',                'Espacio comunitario',                '{building,place}',           '#27ae60', 90),
-  ('community_space_closed',  'Espazo comunitario pechado',        'Espacio comunitario cerrado',        '{building,place}',           '#16a085', 100),
-  ('other',                   'Outro',                             'Otro',                               '{flat,building,place,zone}', '#7f8c8d', 1000);
+INSERT INTO categories (slug, label_gl, label_es, scopes, color, icon, sort_order) VALUES
+  ('tourist_flat_unlicensed', 'Piso turístico sen licenza',        'Piso turístico sin licencia',        '{flat,building}',            '#e74c3c', 'luggage',        10),
+  ('empty_flat',              'Piso baleiro',                      'Piso vacío',                         '{flat}',                     '#3498db', 'door-closed',    20),
+  ('empty_building',          'Edificio baleiro',                  'Edificio vacío',                     '{building}',                 '#8e44ad', 'building-2',     30),
+  ('substandard_housing',     'Infravivenda',                      'Infravivienda',                      '{flat,building,zone}',       '#c0392b', 'triangle-alert', 40),
+  ('lost_social_housing',     'Vivenda protexida desprotexida',    'Vivienda protegida desprotegida',    '{flat,building}',            '#d35400', 'shield-off',     50),
+  ('rent_abuse',              'Abuso no aluguer',                  'Abuso en el alquiler',               '{flat,building,zone}',       '#e67e22', 'trending-up',    60),
+  ('real_estate_agency',      'Inmobiliaria',                      'Inmobiliaria',                       '{place}',                    '#f1c40f', 'key-round',      70),
+  ('touristification',        'Turistificación',                   'Turistificación',                    '{building,place,zone}',      '#e84393', 'shopping-bag',   80),
+  ('community_space',         'Espazo comunitario',                'Espacio comunitario',                '{building,place}',           '#27ae60', 'users',          90),
+  ('community_space_closed',  'Espazo comunitario pechado',        'Espacio comunitario cerrado',        '{building,place}',           '#16a085', 'lock',           100),
+  ('other',                   'Outro',                             'Otro',                               '{flat,building,place,zone}', '#7f8c8d', 'ellipsis',       1000);
 
 -- ── Zones ─────────────────────────────────────────────────────────────────
 -- Neighbourhoods reports are grouped by. `geom` is optional for now; once

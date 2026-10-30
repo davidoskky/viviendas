@@ -31,7 +31,10 @@ module ReportModel
         label_es::String
         scopes::Vector{String}
         color::String
+        icon::String  # map symbol, a name from public/js/map_icons.js
     end
+    Category(slug, label_gl, label_es, scopes, color) =
+        Category(slug, label_gl, label_es, scopes, color, "ellipsis")
 
     category_label(c::Category, locale::AbstractString = "gl")::String =
         locale == "es" ? c.label_es : c.label_gl
@@ -65,7 +68,7 @@ module ReportModel
     function load_categories(; active_only::Bool = false)::Vector{Category}
         df = SearchLight.query(
             """
-                SELECT slug, label_gl, label_es, array_to_string(scopes, ' ') AS scopes, color
+                SELECT slug, label_gl, label_es, array_to_string(scopes, ' ') AS scopes, color, icon
                 FROM categories $(active_only ? "WHERE active" : "")
                 ORDER BY sort_order, slug
             """
@@ -77,6 +80,7 @@ module ReportModel
                 string(df[i, :label_es]),
                 split(string(df[i, :scopes])),
                 string(df[i, :color]),
+                string(df[i, :icon]),
             ) for i in 1:size(df, 1)
         ]
     end
@@ -270,6 +274,7 @@ module ReportModel
                     "category" => r.category,
                     "label" => category_label(categories, r.category),
                     "color" => isnothing(cat) ? "#7f8c8d" : categories[cat].color,
+                    "icon" => isnothing(cat) ? "ellipsis" : categories[cat].icon,
                     "zone" => something(r.zone, ""),
                     "zone_name" => zone_name(zones, r.zone),
                     "address" => format_address(r),

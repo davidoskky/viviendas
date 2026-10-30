@@ -71,8 +71,11 @@ push!(
                 "default-src 'self'; " *
                 "script-src 'self' 'unsafe-inline' https://unpkg.com; " *
                 "style-src 'self' 'unsafe-inline' https://unpkg.com; " *
-                "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; " *
-                "connect-src 'self' https://nominatim.openstreetmap.org; " *
+                "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://www.ign.es; " *
+                # Public map: OpenFreeMap vector tiles (style, tiles, fonts, sprites)
+                "connect-src 'self' https://nominatim.openstreetmap.org https://tiles.openfreemap.org; " *
+                # MapLibre runs its tile parser in a worker created from a blob URL
+                "worker-src 'self' blob:; child-src blob:; " *
                 "frame-ancestors 'none'",
         )
         req, res, params

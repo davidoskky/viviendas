@@ -8,7 +8,7 @@
 
 <div class="map-filters">
   <% join(map(vars(:categories)) do c
-    """<button class="map-filter-btn active" data-category="$(Main.ViewHelpers.h(c.slug))" style="--cat-color:$(Main.ViewHelpers.h(c.color))">$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</button>"""
+    """<button class="map-filter-btn active" data-category="$(Main.ViewHelpers.h(c.slug))" data-icon="$(Main.ViewHelpers.h(c.icon))" style="--cat-color:$(Main.ViewHelpers.h(c.color))">$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</button>"""
   end, "\n") %>
   <button type="button" id="registry-toggle" class="map-filter-btn registry-toggle" aria-pressed="false"
           style="--cat-color:#1f4e79" title='$(Main.I18n.t("map.registry.title"))'>$(Main.I18n.t("map.registry.toggle"))</button>
@@ -21,6 +21,14 @@
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 <div id="public-map" class="public-map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Base map: OpenFreeMap vector tiles through MapLibre (5.x: the Leaflet
+     bridge does not support MapLibre 6 yet). Falls back to IGN raster tiles. -->
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="/js/map_icons.js"></script>
 <script src="/js/public_map.js"></script>

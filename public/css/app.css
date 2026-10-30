@@ -620,6 +620,55 @@ td a { font-size: 0.85rem; font-weight: 500; }
 .map-filter-btn:hover:not(.active) {
   background: color-mix(in srgb, var(--cat-color, #ccc) 14%, transparent);
 }
+.map-filter-glyph {
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}
+
+/* Report markers: teardrop pin in the category colour with a white symbol.
+   Qualified with .leaflet-marker-icon: leaflet.css loads later. */
+.leaflet-marker-icon.report-pin { background: none; border: none; }
+.report-pin-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--c, #7f8c8d);
+  border: 2px solid #fff;
+  box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.35);
+}
+.report-pin-glyph {
+  position: absolute;
+  left: 7.5px;
+  top: 6.5px;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+}
+
+/* The registry toggle sits apart from the category filters */
+.registry-toggle { margin-left: 0.75rem; }
+
+/* REAT registry clusters: numbered bubbles in the registry colour.
+   Qualified with .leaflet-marker-icon: leaflet.css loads later and sets display. */
+.leaflet-marker-icon.registry-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(31, 78, 121, 0.85);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 .map-count {
   margin-left: auto;
   font-size: 0.82rem;

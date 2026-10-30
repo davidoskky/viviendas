@@ -17,11 +17,41 @@ window.addEventListener("load", function () {
   const mapEl = document.getElementById("public-map");
   if (!mapEl) return;
 
-  const map = L.map("public-map").setView(CENTER, ZOOM);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 19,
-  }).addTo(map);
+  // maxZoom on the map itself: marker clustering requires it, and the
+  // MapLibre base layer (unlike raster tile layers) does not set one.
+  const map = L.map("public-map", { maxZoom: 19 }).setView(CENTER, ZOOM);
+
+  // Base map: a quiet style, so markers stand out against it (the standard
+  // OSM tiles are full of shop and church icons). OpenFreeMap's Positron
+  // vector style needs WebGL; without it, use the IGN's grey street map.
+  function hasWebGL() {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch (e) {
+      return false;
+    }
+  }
+  function ignGrey() {
+    return L.tileLayer(
+      "https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0" +
+        "&layer=IGNBase-gris&style=default&tilematrixset=GoogleMapsCompatible" +
+        "&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg",
+      {
+        attribution: 'CC BY 4.0 <a href="https://www.scne.es">scne.es</a> · © IGN España',
+        maxZoom: 19,
+      }
+    );
+  }
+  if (hasWebGL() && L.maplibreGL) {
+    try {
+      L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/positron" }).addTo(map);
+    } catch (e) {
+      ignGrey().addTo(map);
+    }
+  } else {
+    ignGrey().addTo(map);
+  }
 
   let allFeatures = [];
   const layerGroup = L.layerGroup().addTo(map);
@@ -38,12 +68,20 @@ window.addEventListener("load", function () {
     visible.forEach((f) => {
       const [lng, lat] = f.geometry.coordinates;
       const cat = { label: f.properties.label, color: f.properties.color || "#7f8c8d" };
-      const m = L.circleMarker([lat, lng], {
-        radius: 8,
-        fillColor: cat.color,
-        color: "#fff",
-        weight: 2,
-        fillOpacity: 0.85,
+      // Reports are pins (category colour + symbol); registry entries stay
+      // small dots, so the two read differently even before the colour.
+      const m = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: "report-pin",
+          html:
+            `<div class="report-pin-body" style="--c:${esc(cat.color)}"></div>` +
+            window.mapIconSvg(f.properties.icon, "report-pin-glyph"),
+          iconSize: [30, 40],
+          iconAnchor: [15, 40],
+          popupAnchor: [0, -36],
+        }),
+        title: cat.label,
+        riseOnHover: true,
       });
 
       const p = f.properties;
@@ -91,6 +129,8 @@ window.addEventListener("load", function () {
     .catch(() => {});
 
   document.querySelectorAll(".map-filter-btn[data-category]").forEach((btn) => {
+    // The filter buttons double as the legend: same symbol as the pins
+    btn.insertAdjacentHTML("afterbegin", window.mapIconSvg(btn.dataset.icon, "map-filter-glyph"));
     btn.addEventListener("click", function () {
       const cat = this.dataset.category;
       if (activeCategories.has(cat)) {
@@ -109,7 +149,25 @@ window.addEventListener("load", function () {
   // accuracy are drawn dashed and say so in the popup.
   const msg = (id) => (document.getElementById(id) || {}).textContent || "";
   const registryBtn = document.getElementById("registry-toggle");
-  const registryLayer = L.layerGroup();
+  // ~800 points: cluster them when zoomed out (numbered bubbles that split
+  // as you zoom in), so they show density without burying the reports.
+  const registryLayer = L.markerClusterGroup
+    ? L.markerClusterGroup({
+        disableClusteringAtZoom: 16,
+        maxClusterRadius: 45,
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: false,
+        iconCreateFunction: (cluster) => {
+          const n = cluster.getChildCount();
+          const size = n < 10 ? 28 : n < 100 ? 34 : 42;
+          return L.divIcon({
+            html: `<span>${n}</span>`,
+            className: "registry-cluster",
+            iconSize: [size, size],
+          });
+        },
+      })
+    : L.layerGroup();
   let registryLoaded = null; // the load promise, once started
 
   function registryPopup(p) {
@@ -133,13 +191,13 @@ window.addEventListener("load", function () {
         (data.features || []).forEach((f) => {
           const [lng, lat] = f.geometry.coordinates;
           const approx = f.properties.accuracy === "approximate";
+          // Small, quiet dots: background to the report pins
           L.circleMarker([lat, lng], {
-            radius: 5,
-            color: "#1f4e79",
-            weight: 1.5,
-            dashArray: approx ? "3 3" : null,
+            radius: 4.5,
+            color: "#fff",
+            weight: 1,
             fillColor: "#1f4e79",
-            fillOpacity: approx ? 0.15 : 0.45,
+            fillOpacity: approx ? 0.35 : 0.8,
           })
             .bindPopup(registryPopup(f.properties), { maxWidth: 260 })
             .addTo(registryLayer);
@@ -162,7 +220,11 @@ window.addEventListener("load", function () {
             registryLayer.addTo(map);
             map.attributionControl.addAttribution(msg("msg_registry_attribution"));
           })
-          .catch(() => {});
+          .catch((e) => {
+            console.error("Registry layer failed:", e);
+            registryBtn.setAttribute("aria-pressed", "false");
+            registryBtn.classList.remove("active");
+          });
       } else if (map.hasLayer(registryLayer)) {
         map.removeLayer(registryLayer);
         map.attributionControl.removeAttribution(msg("msg_registry_attribution"));
