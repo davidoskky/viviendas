@@ -202,6 +202,28 @@ CREATE INDEX registered_accommodations_type_idx ON registered_accommodations(typ
 CREATE INDEX registered_accommodations_geom_idx
   ON registered_accommodations USING GIST(geom);
 
+-- Every imported snapshot, kept: the table above only mirrors the latest one,
+-- and the Xunta does not publish past files. One row per licence per month
+-- (~900 rows), whole, so later analyses (openings, closures, moves) need no
+-- re-download. Written by the import in the same transaction.
+CREATE TABLE reat_history (
+  snapshot        DATE NOT NULL,
+  license_number  TEXT NOT NULL,
+  type            TEXT NOT NULL,
+  category        TEXT,
+  name            TEXT,
+  rooms           INTEGER,
+  beds            INTEGER,
+  address         TEXT,
+  parish          TEXT,
+  locality        TEXT,
+  postal_code     TEXT,
+  municipality    TEXT NOT NULL,
+  latitude        DOUBLE PRECISION,
+  longitude       DOUBLE PRECISION,
+  PRIMARY KEY (snapshot, license_number)
+);
+
 -- ── Accommodation positions ───────────────────────────────────────────────
 -- Map positions for registry entries the REAT publishes without coordinates
 -- (all VUTs), plus staff corrections. Kept apart from registered_accommodations,

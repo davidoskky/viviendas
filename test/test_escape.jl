@@ -16,3 +16,10 @@ end
     @test ViewHelpers.safe_url(nothing) == ""
     @test ViewHelpers.safe_url("   ") == ""
 end
+
+@testset "ViewHelpers.thousands" begin
+    @test ViewHelpers.thousands(0) == "0"
+    @test ViewHelpers.thousands(999) == "999"
+    @test ViewHelpers.thousands(3231) == "3.231"
+    @test ViewHelpers.thousands(1234567) == "1.234.567"
+end

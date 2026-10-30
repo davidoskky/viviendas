@@ -2,7 +2,10 @@ module ViewHelpers
 
 using Genie.Renderer.Html  # reexports escapeHTML from HttpCommon
 
-export h, safe_url
+export h, safe_url, thousands
+
+# Integer with Galician/Spanish digit grouping: 15000 → "15.000".
+thousands(n::Integer)::String = replace(string(n), r"(?<=\d)(?=(\d{3})+$)" => ".")
 
 # HTML-escape any user-controlled value for safe interpolation into templates.
 # Genie .jl.html templates emit `$(...)` and `<% %>` output raw, so every dynamic

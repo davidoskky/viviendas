@@ -102,7 +102,8 @@ module ReatImport
         load_accommodations!(snapshot, rows)
 
     Replace the contents of `registered_accommodations` with `rows`, in one
-    transaction, so the table always mirrors a single REAT snapshot.
+    transaction, so the table always mirrors a single REAT snapshot, and keep
+    a copy in `reat_history` (re-importing a snapshot replaces its copy).
     """
     function load_accommodations!(snapshot::Date, rows::Vector{Accommodation})
         transaction() do
@@ -122,6 +123,15 @@ module ReatImport
                     ],
                 )
             end
+            query("DELETE FROM reat_history WHERE snapshot = \$1", [string(snapshot)])
+            query(
+                """
+                INSERT INTO reat_history
+                SELECT snapshot, license_number, type, category, name, rooms, beds, address,
+                       parish, locality, postal_code, municipality, latitude, longitude
+                FROM registered_accommodations
+                """
+            )
         end
         return length(rows)
     end

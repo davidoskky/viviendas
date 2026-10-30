@@ -300,6 +300,55 @@ input[type="color"] { width: 4rem; height: 2.4rem; padding: 0.15rem; margin-top:
 .position-map { height: 380px; border-radius: var(--radius-sm); margin: 0.5rem 0 0.75rem; }
 .danger-zone { border-top: 2px solid #f3d6d6; }
 
+/* Public figures (/stats): headline tiles, then bar tables (one series per
+   table, in the brand colour; values in text colour at the bar's end) */
+.stats { max-width: 52rem; line-height: 1.55; }
+.stats .lede { color: var(--text-muted); font-size: 1.05rem; }
+.stats-section { margin-top: 2.2rem; }
+.stats-section h3 { margin: 1.6rem 0 0.5rem; font-size: 1rem; }
+.stats-source { color: var(--text-subtle); font-size: 0.85rem; }
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0.5rem;
+}
+.stat-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.stat-value { font-size: 1.9rem; font-weight: 700; color: var(--text); line-height: 1.1; }
+.stat-label { color: var(--text-muted); font-size: 0.85rem; line-height: 1.35; }
+table.bar-table { width: 100%; border-collapse: collapse; background: transparent; box-shadow: none; }
+table.bar-table th, table.bar-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+table.bar-table thead th { color: var(--text-subtle); font-size: 0.75rem; font-weight: 600; background: transparent; }
+table.bar-table tbody th {   /* row labels, not column headers */
+  width: 34%;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
+table.bar-table td.num { text-align: right; color: var(--text-muted); width: 6rem; font-variant-numeric: tabular-nums; }
+table.bar-table tbody tr:hover { background: var(--brand-light); }
+.bar-cell { display: flex; align-items: center; gap: 0.5rem; min-width: 6rem; }
+.bar {
+  display: inline-block;
+  height: 12px;
+  min-width: 2px;
+  background: var(--brand);
+  border-radius: 0 4px 4px 0;   /* square at the baseline, rounded at the value */
+}
+.bar-value { font-variant-numeric: tabular-nums; color: var(--text); font-size: 0.9rem; white-space: nowrap; }
+.bar-few { color: var(--text-subtle); font-size: 0.85rem; font-style: italic; }
+
 /* About / privacy: readable long-form text */
 .prose { max-width: 46rem; line-height: 1.6; }
 .prose h2 { margin-top: 1.8rem; font-size: 1.15rem; }

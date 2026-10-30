@@ -1,0 +1,114 @@
+<!-- One let-expression building the page (Genie templates cannot take string
+     literals in attribute values). Bars are drawn inside tables, so every
+     figure is also readable as a table. -->
+<% let
+  h = Main.ViewHelpers.h
+  T = Main.I18n.t
+  num = Main.ViewHelpers.thousands
+  fmt_date(d) = Main.Dates.format(d, "d/m/yyyy")
+  type_label(t) = (k = "reat.type." * t; l = T(k); l == k ? uppercasefirst(lowercase(t)) : l)
+
+  # rows: (label, value, extra); value `nothing` = a suppressed small count
+  function bar_table(heads, rows)
+    top = maximum((something(r.value, 0) for r in rows); init = 0)
+    body = join(
+      map(rows) do r
+        cell = if isnothing(r.value)
+          "<span class=\"bar-few\">" * T("stats.fewer") * "</span>"
+        else
+          # the longest bar takes 80% of the cell, leaving room for its value
+          w = top == 0 ? 0 : round(80 * r.value / top; digits = 1)
+          "<span class=\"bar\" style=\"width:$(w)%\"></span><span class=\"bar-value\">$(num(r.value))</span>"
+        end
+        extra = isnothing(r.extra) ? "" : "<td class=\"num\">$(num(r.extra))</td>"
+        tip = h(r.label) * ": " * (isnothing(r.value) ? T("stats.fewer") : num(r.value))
+        "<tr title=\"$tip\"><th scope=\"row\">$(h(r.label))</th><td><div class=\"bar-cell\">$cell</div></td>$extra</tr>"
+      end,
+    )
+    head = join(("<th scope=\"col\">$(h(c))</th>" for c in heads))
+    return "<table class=\"bar-table\"><thead><tr>$head</tr></thead><tbody>$body</tbody></table>"
+  end
+
+  tile(value, label) = "<div class=\"stat-tile\"><span class=\"stat-value\">$value</span><span class=\"stat-label\">$(h(label))</span></div>"
+
+  # ── REAT ──
+  reat = vars(:reat)
+  reat_html = if isnothing(reat)
+    ""
+  else
+    share = reat.beds == 0 ? 0 : round(Int, 100 * reat.vut_beds / reat.beds)
+    types = bar_table(
+      [T("stats.col.type"), T("stats.col.beds"), T("stats.col.places")],
+      [(label = type_label(t.type), value = t.beds, extra = t.places) for t in reat.types],
+    )
+    other = vars(:other_postal_codes)
+    code_rows = [
+      (label = something(c.postal_code, T("stats.no_postal_code")), value = c.vut, extra = c.places)
+        for c in vars(:postal_codes)
+    ]
+    other.count > 0 && push!(code_rows, (label = replace(T("stats.other_postal_codes"), "{n}" => string(other.count)), value = other.vut, extra = other.places))
+    codes = bar_table([T("stats.col.postal_code"), T("stats.col.vut"), T("stats.col.all")], code_rows)
+    ch = vars(:change)
+    change = if !isnothing(ch.previous)
+      replace(T("stats.change"), "{previous}" => fmt_date(ch.previous), "{opened}" => num(ch.opened), "{closed}" => num(ch.closed))
+    elseif !isnothing(ch.since)
+      replace(T("stats.history_since"), "{since}" => fmt_date(ch.since))
+    else
+      ""
+    end
+    """
+    <section class="stats-section">
+      <h2>$(T("stats.reat.title"))</h2>
+      <div class="stat-tiles">
+        $(tile(num(reat.vut_places), T("stats.reat.vut")))
+        $(tile(num(reat.vut_beds), T("stats.reat.vut_beds")))
+        $(tile(string(share, " %"), T("stats.reat.vut_share")))
+        $(tile(num(reat.places), replace(T("stats.reat.places"), "{beds}" => num(reat.beds))))
+      </div>
+      <p class="stats-source">$(replace(T("stats.reat.source"), "{date}" => fmt_date(reat.snapshot)))</p>
+      <p>$(h(change))</p>
+      <h3>$(T("stats.reat.by_type"))</h3>
+      $types
+      <h3>$(T("stats.reat.by_postal_code"))</h3>
+      $codes
+    </section>
+    """
+  end
+
+  # ── Reports (counts of 1–4 arrive as nothing: shown as "fewer than 5") ──
+  report_html = if vars(:report_total) == 0
+    "<p>" * T("stats.reports.none") * "</p>"
+  else
+    cats = bar_table(
+      [T("stats.col.category"), T("stats.col.reports")],
+      [(label = c.label, value = c.n, extra = nothing) for c in vars(:report_categories)],
+    )
+    zones = bar_table(
+      [T("stats.col.zone"), T("stats.col.reports")],
+      [(label = z.label, value = z.n, extra = nothing) for z in vars(:report_zones)],
+    )
+    total = vars(:report_total_shown)
+    """
+    <div class="stat-tiles">$(tile(isnothing(total) ? T("stats.fewer") : num(total), T("stats.reports.total")))</div>
+    <h3>$(T("stats.reports.by_category"))</h3>
+    $cats
+    <h3>$(T("stats.reports.by_zone"))</h3>
+    $zones
+    <p class="stats-source">$(T("stats.privacy"))</p>
+    """
+  end
+
+  """
+  <article class="stats">
+    <h1>$(T("stats.title"))</h1>
+    <p class="lede">$(h(Main.Organization.org(T("stats.intro"))))</p>
+    $reat_html
+    <section class="stats-section">
+      <h2>$(T("stats.reports.title"))</h2>
+      <p>$(T("stats.reports.note"))</p>
+      $report_html
+      <p><a href="/map">$(T("stats.see_map")) →</a></p>
+    </section>
+  </article>
+  """
+end %>

@@ -227,6 +227,7 @@ else
         @test df[1, :lat] ≈ 42.88121  # geom trigger fired
 
         SearchLight.query("DELETE FROM registered_accommodations")
+        SearchLight.query("DELETE FROM reat_history")
     end
 
     @testset "REAT positions survive imports; manual wins" begin
@@ -283,5 +284,44 @@ else
 
         SearchLight.query("DELETE FROM accommodation_positions")
         SearchLight.query("DELETE FROM registered_accommodations")
+        SearchLight.query("DELETE FROM reat_history")
+    end
+
+    @testset "REAT history and public figures" begin
+        using Dates
+        using ReatImport: parse_reat, load_accommodations!
+        using StatsModel
+        SearchLight.query("DELETE FROM reat_history")
+        snapshot, rows, _ = parse_reat(REAT_SAMPLE)   # a hotel and a VUT (PELAMIOS)
+        @test reat_change().since === nothing
+
+        # September: the hotel only; October: the hotel and a new VUT
+        load_accommodations!(snapshot - Month(1), rows[1:1])
+        @test reat_change() == (since = snapshot - Month(1), latest = snapshot - Month(1), previous = nothing, opened = 0, closed = 0)
+        load_accommodations!(snapshot, rows)
+        load_accommodations!(snapshot, rows)              # re-import: replaces its copy
+        c = reat_change()
+        @test c.latest == snapshot && c.previous == snapshot - Month(1) && c.opened == 1 && c.closed == 0
+        @test only(SearchLight.query("SELECT count(*) AS n FROM reat_history")[!, :n]) == 3
+
+        s = reat_summary()
+        @test s.snapshot == snapshot && s.places == 2 && s.beds == 24
+        @test s.vut_places == 1 && s.vut_beds == 4
+        @test first(s.types).type == "ALBERGUES TURÍSTICOS"   # most beds first
+        codes = reat_by_postal_code()
+        @test (postal_code = "15703", vut = 1, places = 1) in codes
+
+        # Reports: only approved ones count; small numbers are suppressed when shown
+        SearchLight.query("DELETE FROM reports")
+        for status in ("approved", "approved", "pending")
+            SearchLight.save!(Report(; status, category = "rent_abuse", report_scope = "zone", zone = "ensanche"))
+        end
+        rc = report_counts()
+        @test rc.total == 2 && rc.by_category == [(key = "rent_abuse", n = 2)] && rc.by_zone == [(key = "ensanche", n = 2)]
+        @test shown_count(2) === nothing && shown_count(0) == 0 && shown_count(5) == 5
+
+        SearchLight.query("DELETE FROM reports")
+        SearchLight.query("DELETE FROM registered_accommodations")
+        SearchLight.query("DELETE FROM reat_history")
     end
 end

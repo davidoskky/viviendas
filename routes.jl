@@ -33,6 +33,7 @@ route("/submit", anyone(ReportsController.submit_report), method = POST)
 route("/thanks", ReportsController.thanks)
 route("/about", PagesController.about)
 route("/privacy", PagesController.privacy)
+route("/stats", PagesController.stats)
 
 route("/map", MapController.index)
 route("/map/public.geojson", MapController.public_geojson)
