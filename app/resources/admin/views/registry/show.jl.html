@@ -32,12 +32,16 @@
     <h3>$(Main.I18n.t("admin.registry.fix_title"))</h3>
     <p class="hint">$(Main.I18n.t("admin.registry.fix_hint"))</p>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <div id="registry_map" style="height:420px; border-radius:var(--radius-sm)"
-         data-lat="$(Main.ViewHelpers.h(vars(:entry)[:latitude]))" data-lon="$(Main.ViewHelpers.h(vars(:entry)[:longitude]))"></div>
+    <div class="address-search-row">
+      <input type="text" id="position_search" placeholder='$(Main.I18n.t("submit.placeholder.address_search"))' />
+      <button type="button" id="position_search_btn">$(Main.I18n.t("submit.btn.search"))</button>
+      <span id="position_search_status" class="hint"></span>
+    </div>
+    <div id="registry_map" class="position-map"></div>
     <form method="POST" action="/admin/registry/$(Main.ViewHelpers.h(vars(:entry)[:license_number]))/position" class="inline-form">
       <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
-      <input type="hidden" name="latitude" id="latitude" />
-      <input type="hidden" name="longitude" id="longitude" />
+      <input type="hidden" name="latitude" id="latitude" value="$(Main.ViewHelpers.h(vars(:entry)[:latitude]))" />
+      <input type="hidden" name="longitude" id="longitude" value="$(Main.ViewHelpers.h(vars(:entry)[:longitude]))" />
       <p id="coords_display" class="hint" aria-live="polite"></p>
       <button type="submit" id="save_position" disabled>$(Main.I18n.t("admin.registry.save"))</button>
     </form>
@@ -52,27 +56,14 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/position_picker.js"></script>
 <script>
-(function () {
-  var el = document.getElementById('registry_map');
-  var lat = parseFloat(el.dataset.lat), lon = parseFloat(el.dataset.lon);
-  var known = !isNaN(lat) && !isNaN(lon);
-  var map = L.map(el).setView(known ? [lat, lon] : [42.8782, -8.5448], known ? 18 : 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
-  }).addTo(map);
-  var marker = known ? L.marker([lat, lon], { draggable: true }).addTo(map) : null;
-  function pick(p) {
-    document.getElementById('latitude').value = p.lat.toFixed(6);
-    document.getElementById('longitude').value = p.lng.toFixed(6);
-    document.getElementById('coords_display').textContent = '📍 ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);
-    document.getElementById('save_position').disabled = false;
-  }
-  if (marker) marker.on('dragend', function () { pick(marker.getLatLng()); });
-  map.on('click', function (e) {
-    if (!marker) { marker = L.marker(e.latlng, { draggable: true }).addTo(map); marker.on('dragend', function () { pick(marker.getLatLng()); }); }
-    else marker.setLatLng(e.latlng);
-    pick(e.latlng);
+  initPositionPicker({
+    map: "registry_map", lat: "latitude", lon: "longitude",
+    search: "position_search", searchButton: "position_search_btn", status: "position_search_status",
+    onPick: function (p) {
+      document.getElementById("coords_display").textContent = "📍 " + p.lat.toFixed(5) + ", " + p.lng.toFixed(5);
+      document.getElementById("save_position").disabled = false;
+    },
   });
-})();
 </script>

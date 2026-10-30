@@ -235,6 +235,28 @@ footer p { margin: 0.25rem 0; }
 .footer-org { font-weight: 600; color: var(--text); }
 .footer-data { font-size: 0.75rem; }
 
+/* Admin report list: filters, counts, bulk actions */
+.list-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+.list-filters select, .list-filters input[type=search] { margin: 0; width: auto; flex: 1 1 10rem; }
+.list-filters button { margin: 0; }
+.list-filters-reset { font-size: 0.85rem; }
+.tab-count {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.bulk-actions { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; min-height: 2.2rem; }
+.bulk-actions button { margin: 0; }
+.bulk-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Admin maps for placing a report or registry entry */
+.position-map { height: 380px; border-radius: var(--radius-sm); margin: 0.5rem 0 0.75rem; }
+.danger-zone { border-top: 2px solid #f3d6d6; }
+
 /* About / privacy: readable long-form text */
 .prose { max-width: 46rem; line-height: 1.6; }
 .prose h2 { margin-top: 1.8rem; font-size: 1.15rem; }
@@ -273,6 +295,7 @@ label {
 }
 
 input[type="text"],
+input[type="search"],
 input[type="email"],
 input[type="url"],
 input[type="number"],

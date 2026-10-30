@@ -1,40 +1,104 @@
 <h1>$(Main.I18n.t("admin.reports.title"))</h1>
 
 <nav class="status-tabs">
-  <a href="?status=pending"      class='$(vars(:filter) == "pending"      ? "active" : "")'>$(Main.I18n.t("admin.tab.pending"))</a>
-  <a href="?status=approved"     class='$(vars(:filter) == "approved"     ? "active" : "")'>$(Main.I18n.t("admin.tab.approved"))</a>
-  <a href="?status=rejected"     class='$(vars(:filter) == "rejected"     ? "active" : "")'>$(Main.I18n.t("admin.tab.rejected"))</a>
-  <a href="?status=needs_review" class='$(vars(:filter) == "needs_review" ? "active" : "")'>$(Main.I18n.t("admin.tab.needs_review"))</a>
+  <% join(map(["pending", "approved", "rejected", "needs_review"]) do s
+    href = "?" * Main.ViewHelpers.h(Main.AdminController.list_query(status = s, category = vars(:list_category), zone = vars(:list_zone), q = vars(:list_q)))
+    cls = vars(:list_status) == s ? "active" : ""
+    """<a href="$href" class="$cls">$(Main.I18n.t("admin.tab." * s)) <span class="tab-count">$(get(vars(:counts), s, 0))</span></a>"""
+  end, "\n") %>
   <a href="/admin/registry">$(Main.I18n.t("admin.tab.registry"))</a>
   <% vars(:current_role) == "admin" ? "<a href=\"/admin/users\">" * Main.I18n.t("admin.tab.users") * "</a>" : "" %>
 </nav>
 
-<table>
-  <thead>
-    <tr>
-      <th>$(Main.I18n.t("admin.col.status"))</th><th>$(Main.I18n.t("admin.col.scope"))</th><th>$(Main.I18n.t("admin.col.category"))</th><th>$(Main.I18n.t("admin.col.zone"))</th><th>$(Main.I18n.t("admin.col.address"))</th>
-      <th>$(Main.I18n.t("admin.col.date"))</th><th>$(Main.I18n.t("admin.col.source"))</th><th></th>
-    </tr>
-  </thead>
-  <tbody>
-    <% join(map(vars(:reports)) do r
-      """<tr>
-        <td><span class="badge badge-$(r.status)">$(r.status)</span></td>
-        <td>$(Main.ViewHelpers.h(Main.I18n.t("scope." * r.report_scope)))</td>
-        <td>$(Main.ViewHelpers.h(Main.ReportModel.category_label(vars(:categories), r.category, Main.I18n.current_locale())))</td>
-        <td>$(isnothing(r.zone) ? "—" : Main.ViewHelpers.h(Main.ReportModel.zone_name(vars(:zones), r.zone)))</td>
-        <td>$(let a = Main.ReportModel.format_address(r); isempty(a) ? "—" : Main.ViewHelpers.h(a) end)</td>
-        <td>$(Main.Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
-        <td>$(isnothing(r.source_type) ? "—" : Main.ViewHelpers.h(Main.I18n.t("source." * r.source_type)))</td>
-        <td><a href="/admin/reports/$(r.id)">$(Main.I18n.t("admin.action.view"))</a></td>
-      </tr>"""
+<form method="GET" action="/admin/reports" class="list-filters">
+  <input type="hidden" name="status" value="$(Main.ViewHelpers.h(vars(:list_status)))" />
+  <!-- title, not aria-label: Genie's template compiler cannot take hyphenated
+       attributes with interpolated values -->
+  <select name="category" title='$(Main.I18n.t("admin.col.category"))'>
+    <option value="">$(Main.I18n.t("admin.filter.all_categories"))</option>
+    <% join(map(vars(:categories)) do c
+      sel = vars(:list_category) == c.slug ? " selected" : ""
+      """<option value="$(Main.ViewHelpers.h(c.slug))"$sel>$(Main.ViewHelpers.h(Main.ReportModel.category_label(c, Main.I18n.current_locale())))</option>"""
     end, "\n") %>
-  </tbody>
-</table>
+  </select>
+  <select name="zone" title='$(Main.I18n.t("admin.col.zone"))'>
+    <option value="">$(Main.I18n.t("admin.filter.all_zones"))</option>
+    <% join(map(vars(:zones)) do z
+      sel = vars(:list_zone) == z.slug ? " selected" : ""
+      """<option value="$(Main.ViewHelpers.h(z.slug))"$sel>$(Main.ViewHelpers.h(z.name))</option>"""
+    end, "\n") %>
+  </select>
+  <input type="search" name="q" value="$(Main.ViewHelpers.h(vars(:list_q)))" placeholder='$(Main.I18n.t("admin.filter.search"))' />
+  <button type="submit">$(Main.I18n.t("submit.btn.search"))</button>
+  <a href="/admin/reports?status=$(Main.ViewHelpers.h(vars(:list_status)))" class="list-filters-reset">$(Main.I18n.t("admin.filter.reset"))</a>
+</form>
+
+<form method="POST" action="/admin/reports/bulk" id="bulk-form">
+  <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+  <input type="hidden" name="status" value="$(Main.ViewHelpers.h(vars(:list_status)))" />
+  <input type="hidden" name="category" value="$(Main.ViewHelpers.h(vars(:list_category)))" />
+  <input type="hidden" name="zone" value="$(Main.ViewHelpers.h(vars(:list_zone)))" />
+  <input type="hidden" name="q" value="$(Main.ViewHelpers.h(vars(:list_q)))" />
+
+  <div class="bulk-actions">
+    <span id="bulk-count" class="hint"></span>
+    <% join(map([("approve", "admin.detail.approve", "btn-approve"), ("reject", "admin.detail.reject", "btn-reject"), ("needs_review", "admin.detail.needs_review", "btn-review")]) do (a, k, cls)
+      vars(:list_status) == Main.AdminController.BULK_ACTIONS[a] ? "" :
+        """<button type="submit" name="action" value="$a" class="$cls" disabled>$(Main.I18n.t(k))</button>"""
+    end, "\n") %>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th><input type="checkbox" id="select-all" title='$(Main.I18n.t("admin.bulk.select_all"))' /></th>
+        <th>$(Main.I18n.t("admin.col.status"))</th><th>$(Main.I18n.t("admin.col.scope"))</th><th>$(Main.I18n.t("admin.col.category"))</th><th>$(Main.I18n.t("admin.col.zone"))</th><th>$(Main.I18n.t("admin.col.address"))</th>
+        <th>$(Main.I18n.t("admin.col.date"))</th><th>$(Main.I18n.t("admin.col.source"))</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% join(map(vars(:reports)) do r
+        review = !isnothing(r.internal_notes) && occursin("REVISAR", r.internal_notes) ? " <span class=\"badge badge-needs_review\">REVISAR</span>" : ""
+        """<tr>
+          <td><input type="checkbox" class="row-select" name="id_$(r.id)" value="1" /></td>
+          <td><span class="badge badge-$(r.status)">$(r.status)</span>$review</td>
+          <td>$(Main.ViewHelpers.h(Main.I18n.t("scope." * r.report_scope)))</td>
+          <td>$(Main.ViewHelpers.h(Main.ReportModel.category_label(vars(:categories), r.category, Main.I18n.current_locale())))</td>
+          <td>$(isnothing(r.zone) ? "—" : Main.ViewHelpers.h(Main.ReportModel.zone_name(vars(:zones), r.zone)))</td>
+          <td>$(let a = Main.ReportModel.format_address(r); isempty(a) ? "—" : Main.ViewHelpers.h(a) end)</td>
+          <td>$(Main.Dates.format(r.created_at, "dd/mm/yyyy HH:MM"))</td>
+          <td>$(isnothing(r.source_type) ? "—" : Main.ViewHelpers.h(Main.I18n.t("source." * r.source_type)))</td>
+          <td><a href="/admin/reports/$(r.id)">$(Main.I18n.t("admin.action.view"))</a></td>
+        </tr>"""
+      end, "\n") %>
+    </tbody>
+  </table>
+</form>
 
 <% isempty(vars(:reports)) ? "<p class=\"empty\">" * Main.I18n.t("admin.reports.empty") * "</p>" : "" %>
 
 <nav class="pagination" style="display:flex; gap:1rem; margin-top:1rem">
-  <% vars(:page) > 1 ? "<a href=\"?status=$(vars(:filter))&page=$(vars(:page) - 1)\">$(Main.I18n.t("admin.page.prev"))</a>" : "" %>
-  <% vars(:has_next) ? "<a href=\"?status=$(vars(:filter))&page=$(vars(:page) + 1)\">$(Main.I18n.t("admin.page.next"))</a>" : "" %>
+  <% let qs = Main.ViewHelpers.h(Main.AdminController.list_query(status = vars(:list_status), category = vars(:list_category), zone = vars(:list_zone), q = vars(:list_q)))
+    (vars(:page) > 1 ? "<a href=\"?$qs&amp;page=$(vars(:page) - 1)\">$(Main.I18n.t("admin.page.prev"))</a>" : "") *
+    (vars(:has_next) ? "<a href=\"?$qs&amp;page=$(vars(:page) + 1)\">$(Main.I18n.t("admin.page.next"))</a>" : "")
+  end %>
 </nav>
+
+<script>
+(function () {
+  var all = document.getElementById('select-all');
+  var boxes = Array.from(document.querySelectorAll('.row-select'));
+  var buttons = Array.from(document.querySelectorAll('.bulk-actions button'));
+  var count = document.getElementById('bulk-count');
+  function update() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    buttons.forEach(function (b) { b.disabled = n === 0; });
+    count.textContent = n ? n + ' ✓' : '';
+    all.checked = n > 0 && n === boxes.length;
+    all.indeterminate = n > 0 && n < boxes.length;
+  }
+  all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); update(); });
+  boxes.forEach(function (b) { b.addEventListener('change', update); });
+  update();
+})();
+</script>

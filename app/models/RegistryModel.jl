@@ -4,8 +4,7 @@ module RegistryModel
     # Read side of the REAT registry (`accommodation_map` view, see
     # db/init/001_initial.sql) and staff corrections to map positions.
 
-    using SearchLight
-    using SearchLightPostgreSQL: LibPQ
+    using Db: query
 
     export registry_entries, registry_entry, registry_features, registry_geojson,
         set_manual_position!, clear_manual_position!
@@ -13,16 +12,6 @@ module RegistryModel
     const PAGE_SIZE = 50
     # Admin list filters
     const FILTERS = ("unplaced", "approximate", "manual", "all")
-
-    # Run a parameterised query; rows come back as Dicts with `nothing` for NULL.
-    function query(sql::AbstractString, params = Any[])
-        res = LibPQ.execute(SearchLight.connection(), sql, params)
-        cols = Symbol.(LibPQ.column_names(res))
-        return [
-            Dict(c => coalesce(res[i, j], nothing) for (j, c) in enumerate(cols))
-                for i in 1:LibPQ.num_rows(res)
-        ]
-    end
 
     """
         registry_entries(; filter = "all", search = "", page = 1) -> (rows, has_next)

@@ -165,6 +165,15 @@
       <input type="number" name="months_vacant" id="months_vacant" min="1"
              value='$(isnothing(vars(:report).months_vacant) ? "" : string(vars(:report).months_vacant))' />
 
+      <label for="position_search">$(Main.I18n.t("admin.detail.position"))</label>
+      <p class="hint">$(Main.I18n.t("admin.detail.position_hint"))</p>
+      <div class="address-search-row">
+        <input type="text" id="position_search" placeholder='$(Main.I18n.t("submit.placeholder.address_search"))' />
+        <button type="button" id="position_search_btn">$(Main.I18n.t("submit.btn.search"))</button>
+        <span id="position_search_status" class="hint"></span>
+      </div>
+      <div id="position_map" class="position-map"></div>
+
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem">
         <div>
           <label for="latitude">$(Main.I18n.t("admin.detail.latitude"))</label>
@@ -195,6 +204,26 @@
     </form>
   </section>
 
+  <section class="edit-section danger-zone">
+    <h3>$(Main.I18n.t("admin.detail.privacy_title"))</h3>
+    <% if !isnothing(vars(:report).submitter_email) || !isnothing(vars(:report).submitter_ip_hash) %>
+    <form method="POST" action="/admin/reports/$(vars(:report).id)/erase-contact" class="inline-form">
+      <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+      <p class="hint">$(Main.I18n.t("admin.detail.erase_hint"))</p>
+      <button type="submit" class="btn-review">$(Main.I18n.t("admin.detail.erase"))</button>
+    </form>
+    <% end %>
+    <form method="POST" action="/admin/reports/$(vars(:report).id)/delete" class="inline-form">
+      <input type="hidden" name="_csrf_token" value="$(Main.CsrfHelper.csrf_token())" />
+      <p class="hint">$(Main.I18n.t("admin.detail.delete_hint"))</p>
+      <label class="consent-label">
+        <input type="checkbox" name="confirm" value="1" required />
+        $(Main.I18n.t("admin.detail.delete_confirm"))
+      </label>
+      <button type="submit" class="btn-reject">$(Main.I18n.t("admin.detail.delete"))</button>
+    </form>
+  </section>
+
   <% if !isempty(vars(:events)) %>
   <section class="events">
     <h3>$(Main.I18n.t("admin.detail.history"))</h3>
@@ -218,3 +247,13 @@
   <% end %>
 
 </div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/position_picker.js"></script>
+<script>
+  initPositionPicker({
+    map: "position_map", lat: "latitude", lon: "longitude",
+    search: "position_search", searchButton: "position_search_btn", status: "position_search_status",
+  });
+</script>

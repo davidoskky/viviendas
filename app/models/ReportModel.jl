@@ -3,6 +3,7 @@ module ReportModel
 
     using SearchLight
     using Dates
+    using Db
 
     export Report,
         ReportEvent,
@@ -13,7 +14,11 @@ module ReportModel
         load_categories,
         load_zones,
         category_label,
-        format_address
+        format_address,
+        search_reports,
+        status_counts,
+        erase_contact!,
+        delete_report!
 
     const VALID_STATUSES = ["pending", "approved", "rejected", "needs_review"]
     const VALID_SCOPES = ["flat", "building", "place", "zone"]
@@ -292,5 +297,88 @@ module ReportModel
         end
         return Dict("type" => "FeatureCollection", "features" => features)
     end
+
+    # ── Admin list: filters, counts ──────────────────────────────────────────────
+
+    """
+        report_filters(; category, zone, q) -> (clauses, values)
+
+    WHERE clauses (with `?` placeholders) for the admin list filters. `q`
+    searches address, texts, licence and the submitter's email (to find a
+    person's reports for a privacy request). Empty values mean no filter.
+    """
+    function report_filters(; category = "", zone = "", q = "")
+        clauses, values = String[], Any[]
+        if !isempty(category)
+            push!(clauses, "category = ?")
+            push!(values, category)
+        end
+        if !isempty(zone)
+            push!(clauses, "zone = ?")
+            push!(values, zone)
+        end
+        if !isempty(strip(q))
+            push!(
+                clauses,
+                "(street ILIKE ? OR public_description ILIKE ? OR internal_notes ILIKE ? " *
+                    "OR license_number ILIKE ? OR submitter_email ILIKE ?)",
+            )
+            append!(values, fill("%" * strip(q) * "%", 5))
+        end
+        return clauses, values
+    end
+
+    """
+        search_reports(status; page = 1, page_size = 50, filters...) -> (reports, has_next)
+
+    One page of reports in `status`, newest first, with the `report_filters`.
+    """
+    function search_reports(status::AbstractString; page = 1, page_size = 50, filters...)
+        clauses, values = report_filters(; filters...)
+        where = SQLWhereExpression(join(["status = ?"; clauses], " AND "), Any[status; values])
+        rows = SearchLight.find(
+            Report,
+            SQLQuery(
+                where = [where], order = [SQLOrder("created_at", "DESC")],
+                limit = SQLLimit(page_size + 1), offset = (max(page, 1) - 1) * page_size,
+            ),
+        )
+        has_next = length(rows) > page_size
+        return (has_next ? rows[1:page_size] : rows, has_next)
+    end
+
+    "Number of reports per status with the same filters (for the list tabs)."
+    function status_counts(; filters...)
+        clauses, values = report_filters(; filters...)
+        # `?` → $1, $2, … for the parameterised query
+        n = Ref(0)
+        where = replace(join(clauses, " AND "), "?" => _ -> "\$$(n[] += 1)")
+        rows = Db.query(
+            "SELECT status::text AS status, count(*) AS n FROM reports " *
+                (isempty(where) ? "" : "WHERE " * where) * " GROUP BY status",
+            values,
+        )
+        counts = Dict(s => 0 for s in VALID_STATUSES)
+        foreach(r -> counts[r[:status]] = r[:n], rows)
+        return counts
+    end
+
+    # ── Privacy requests ─────────────────────────────────────────────────────────
+
+    """
+        erase_contact!(report, user_id) -> ReportEvent
+
+    Remove what identifies the submitter (email, IP hash) and keep the report.
+    Returns the audit event to save; it records that the erasure happened, not
+    what was erased.
+    """
+    function erase_contact!(report::Report, user_id)::ReportEvent
+        report.submitter_email = nothing
+        report.submitter_ip_hash = nothing
+        return ReportEvent(report_id = report.id, user_id = user_id, event_type = "contact_erased")
+    end
+
+    "Delete a report and its history (events cascade), e.g. spam or an erasure request."
+    delete_report!(report::Report) = SearchLight.delete(report)
 
 end

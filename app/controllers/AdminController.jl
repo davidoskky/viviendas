@@ -10,6 +10,7 @@ module AdminController
     using GenieAuthentication
     using GenieSession
     using GenieSessionFileSession
+    using HTTP
 
     using UserModel
     using ReportModel
@@ -33,7 +34,10 @@ module AdminController
         registry_index,
         registry_detail,
         registry_set_position,
-        registry_reset_position
+        registry_reset_position,
+        bulk_status,
+        erase_contact,
+        delete_report
 
     # ── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -108,34 +112,130 @@ module AdminController
 
         status_filter = getpayload(:status, "pending")
         status_filter in ReportModel.VALID_STATUSES || (status_filter = "pending")
-
         page = max(1, something(tryparse(Int, getpayload(:page, "1")), 1))
-        off = (page - 1) * PAGE_SIZE
 
-        # Fetch one extra to detect whether a next page exists, avoiding a COUNT query.
-        report_list_plus = SearchLight.find(
-            Report;
-            status = status_filter,
-            order = SQLOrder("created_at", "DESC"),
-            limit = PAGE_SIZE + 1,
-            offset = off,
-        )
+        categories, zones = load_categories(), load_zones()
+        # Unknown values are dropped rather than used as filters
+        category = getpayload(:category, "")
+        any(c -> c.slug == category, categories) || (category = "")
+        zone = getpayload(:zone, "")
+        any(z -> z.slug == zone, zones) || (zone = "")
+        q = strip(getpayload(:q, ""))
 
-        has_next = length(report_list_plus) > PAGE_SIZE
-        report_list = has_next ? report_list_plus[1:PAGE_SIZE] : report_list_plus
+        report_list, has_next = search_reports(status_filter; page, page_size = PAGE_SIZE, category, zone, q)
+        counts = status_counts(; category, zone, q)
 
         u = current_user()
+        # View variables are prefixed: Genie copies them into a shared module,
+        # where names like `filter` would shadow Base functions.
         return html(
             :admin,
             "reports/index";
             reports = report_list,
-            categories = load_categories(),
-            zones = load_zones(),
-            filter = status_filter,
+            categories,
+            zones,
+            list_status = status_filter,
+            list_category = category,
+            list_zone = zone,
+            list_q = q,
+            counts,
             current_role = isnothing(u) ? "" : u.role,
-            page = page,
-            has_next = has_next,
+            page,
+            has_next,
         )
+    end
+
+    # Query string that keeps the list's filters, for links and redirects.
+    function list_query(; status, category = "", zone = "", q = "")
+        parts = ["status=" * HTTP.escapeuri(status)]
+        isempty(category) || push!(parts, "category=" * HTTP.escapeuri(category))
+        isempty(zone) || push!(parts, "zone=" * HTTP.escapeuri(zone))
+        isempty(q) || push!(parts, "q=" * HTTP.escapeuri(q))
+        return join(parts, "&")
+    end
+
+    # ── Bulk status change ────────────────────────────────────────────────────────
+
+    const BULK_ACTIONS = Dict("approve" => "approved", "reject" => "rejected", "needs_review" => "needs_review")
+    const UUID_RE = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+
+    function bulk_status()
+        r = require_staff()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        payload = postpayload()
+        back = list_query(
+            status = string(get(payload, :status, "pending")), category = string(get(payload, :category, "")),
+            zone = string(get(payload, :zone, "")), q = string(get(payload, :q, "")),
+        )
+        new_status = get(BULK_ACTIONS, string(get(payload, :action, "")), nothing)
+        isnothing(new_status) && return redirect("/admin/reports?" * back)
+
+        # Checkboxes are named id_<uuid>
+        ids = [
+            String(chop(string(k); head = 3, tail = 0)) for (k, v) in payload
+                if startswith(string(k), "id_") && occursin(UUID_RE, string(k)[4:end])
+        ]
+        uid = str_or_nothing(GenieAuthentication.get_authentication())
+        for id in ids
+            report = find_report(id)
+            isnothing(report) && continue
+            event = ReportModel.set_report_status!(report, new_status, uid, "bulk")
+            try
+                SearchLight.save!(report)
+                SearchLight.save!(event)
+            catch ex
+                @error "Bulk status change failed" report_id = id exception = (ex, catch_backtrace())
+            end
+        end
+        return redirect("/admin/reports?" * back)
+    end
+
+    # ── Privacy: erase contact data, delete ───────────────────────────────────────
+
+    function erase_contact()
+        r = require_staff()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        id = Router.params(:id)
+        report = find_report(id)
+        isnothing(report) && return html("Not found"; status = 404)
+        event = erase_contact!(report, str_or_nothing(GenieAuthentication.get_authentication()))
+        try
+            SearchLight.save!(report)
+            SearchLight.save!(event)
+        catch ex
+            @error "Failed to erase contact data" report_id = id exception = (ex, catch_backtrace())
+            return render_detail(report; error = Main.I18n.t("admin.detail.err_update"))
+        end
+        return redirect("/admin/reports/$(id)")
+    end
+
+    function delete_report()
+        r = require_staff()
+        isnothing(r) || return r
+        r = check_csrf()
+        isnothing(r) || return r
+
+        id = Router.params(:id)
+        report = find_report(id)
+        isnothing(report) && return html("Not found"; status = 404)
+        # Deliberate step: a checkbox in the form, not a browser confirm()
+        postpayload(:confirm, "") == "1" ||
+            return render_detail(report; error = Main.I18n.t("admin.detail.err_delete_confirm"))
+        status = report.status
+        try
+            delete_report!(report)
+        catch ex
+            @error "Failed to delete report" report_id = id exception = (ex, catch_backtrace())
+            return render_detail(report; error = Main.I18n.t("admin.detail.err_update"))
+        end
+        @info "Report deleted" report_id = id by = GenieAuthentication.get_authentication()
+        return redirect("/admin/reports?status=$(status)")
     end
 
     # ── Report detail ─────────────────────────────────────────────────────────────

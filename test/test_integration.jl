@@ -85,6 +85,45 @@ else
         )
     end
 
+    @testset "admin list filters, counts, privacy actions" begin
+        SearchLight.query("DELETE FROM reports")
+        mk(; kw...) = SearchLight.save!(Report(; report_scope = "flat", latitude = 42.88, longitude = -8.54, kw...))
+        a = mk(
+            category = "empty_flat", zone = "ensanche", street = "Rúa do Hórreo", status = "pending",
+            submitter_email = "persoa@example.org", submitter_ip_hash = "abc"
+        )
+        mk(category = "empty_flat", zone = "zona-vella", status = "pending")
+        mk(category = "rent_abuse", zone = "ensanche", status = "approved", public_description = "subida do aluguer")
+
+        rows, has_next = search_reports("pending")
+        @test length(rows) == 2 && !has_next
+        @test length(first(search_reports("pending"; zone = "ensanche"))) == 1
+        @test length(first(search_reports("approved"; q = "ALUGUER"))) == 1     # case-insensitive text
+        @test only(first(search_reports("pending"; q = "persoa@example"))).id == a.id  # privacy lookup by email
+        @test length(first(search_reports("pending"; page_size = 1))) == 1
+        @test last(search_reports("pending"; page_size = 1))                    # has_next
+
+        c = status_counts()
+        @test c["pending"] == 2 && c["approved"] == 1 && c["rejected"] == 0
+        @test status_counts(; category = "empty_flat")["approved"] == 0
+        @test status_counts(; q = "o' OR 1=1 --")["pending"] == 0                # bound as a value, not SQL
+
+        # Erase contact data: report kept, submitter traces gone, event recorded
+        r = SearchLight.findone(Report; id = string(a.id))
+        ev = erase_contact!(r, nothing)
+        SearchLight.save!(r)
+        SearchLight.save!(ev)
+        r = SearchLight.findone(Report; id = string(a.id))
+        @test isnothing(r.submitter_email) && isnothing(r.submitter_ip_hash)
+        @test any(e -> e.event_type == "contact_erased", SearchLight.find(ReportEvent; report_id = string(a.id)))
+
+        # Delete: report and its history gone
+        delete_report!(r)
+        @test isnothing(SearchLight.findone(Report; id = string(a.id)))
+        @test isempty(SearchLight.find(ReportEvent; report_id = string(a.id)))
+        SearchLight.query("DELETE FROM reports")
+    end
+
     @testset "public GeoJSON endpoint" begin
         # Exercise the controller, not just the model: response construction is
         # where framework upgrades break (Genie 6 wants HTTP.Headers, not a Dict).
